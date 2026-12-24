@@ -1,110 +1,115 @@
+import { useState } from "react";
 import { Outlet } from "react-router-dom";
-
-import {
-  MessageCircleMore,
-  CheckCheck,
-  Send,
-} from "lucide-react";
-
+import { Info, Moon, Sun } from "lucide-react";
 import "../styles/auth.css";
 
-function AuthLayout() {
+function ChirpLogo() {
   return (
-    <main className="auth-container">
+    <div className="chirp-logo">
+      <svg
+        viewBox="0 0 52 44"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <circle
+          cx="40"
+          cy="9"
+          r="6"
+          fill="#eb983d"
+        />
 
-      <aside className="auth-showcase">
+        <path d="M1 2C15 4 26 9 32 19C36 16 41 16 45 20L51 21L45 23C39 33 27 36 18 32L3 42L12 29L1 25L16 24C11 18 6 11 1 2Z" />
 
-        <div className="brand">
-          <div className="brand-icon">
-            <MessageCircleMore size={28} />
-          </div>
+        <path d="M12 0C22 2 30 6 34 14L31 16C26 9 19 4 12 0Z" />
+      </svg>
 
-          <span>Chirp</span>
-        </div>
-
-        <div className="showcase-content">
-
-          <h1>
-            Small messages.
-            <br />
-            <span>Big connections.</span>
-          </h1>
-
-          <p>
-            Stay close to the people who matter,
-            wherever life takes you.
-          </p>
-
-          <div className="chat-preview" aria-hidden="true">
-
-            <div className="chat-header">
-              <div className="avatar">A</div>
-
-              <div>
-                <strong>Aarav</strong>
-                <div className="online">Online</div>
-              </div>
-            </div>
-
-            <div className="bubble received">
-              Hey! How's the new project going?
-              <small>10:24 AM</small>
-            </div>
-
-            <div className="bubble sent">
-              Just finished the first feature!
-
-              <small>
-                10:25 AM
-                <CheckCheck size={15} />
-              </small>
-            </div>
-
-            <div className="bubble received">
-              That's awesome! Show me 👀
-              <small>10:25 AM</small>
-            </div>
-
-            <div className="preview-input">
-              <span>Type a message...</span>
-
-              <div className="send-icon">
-                <Send size={17} />
-              </div>
-            </div>
-
-          </div>
-
-        </div>
-
-        <div className="showcase-footer">
-          © 2026 Chirp
-        </div>
-
-      </aside>
-
-      <section className="auth-panel">
-
-        <div className="auth-wrapper">
-
-          <div className="mobile-brand">
-            <MessageCircleMore size={30} />
-            <span>Chirp</span>
-          </div>
-
-          <Outlet />
-
-          <p className="demo-notice">
-            Practice mode · Use test details only.
-            Accounts reset when you refresh.
-          </p>
-
-        </div>
-
-      </section>
-
-    </main>
+      Chirp
+    </div>
   );
 }
 
-export default AuthLayout;
+function readTheme() {
+  try {
+    return localStorage.getItem("chirp-theme") === "dark";
+  } catch {
+    return false;
+  }
+}
+
+export default function AuthLayout() {
+  const [dark, setDark] = useState(readTheme);
+
+  const toggleLabel = dark
+    ? "Switch to light mode"
+    : "Switch to dark mode";
+
+  function toggleTheme() {
+    setDark(!dark);
+
+    try {
+      localStorage.setItem(
+        "chirp-theme",
+        dark ? "light" : "dark"
+      );
+    } catch {
+      // The switch still works if the browser blocks storage.
+    }
+  }
+
+  return (
+    <main
+      className="auth-shell"
+      data-theme={dark ? "dark" : "light"}
+    >
+      <section
+        className="auth-panel"
+        aria-label="Chirp account"
+      >
+        <header className="auth-header">
+
+          <ChirpLogo />
+
+          <button
+            type="button"
+            className="theme-switch"
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            onClick={toggleTheme}
+          >
+            {dark ? (
+              <Sun size={19} />
+            ) : (
+              <Moon size={19} />
+            )}
+          </button>
+
+        </header>
+
+        <div className="auth-content">
+          <Outlet />
+        </div>
+
+        <footer className="demo-notice">
+
+          <Info size={15} aria-hidden="true" />
+
+          <span>
+            Demo only. Use test details. Refreshing clears accounts.
+          </span>
+
+        </footer>
+      </section>
+
+      <aside
+        className="chirp-landscape"
+        aria-hidden="true"
+      >
+        <p>
+          Stay close,
+          <br />
+          wherever you are<span>.</span>
+        </p>
+      </aside>
+    </main>
+  );
+}
