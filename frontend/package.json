@@ -10,7 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "bcryptjs": "^3.0.3",
     "libphonenumber-js": "^1.13.19",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",

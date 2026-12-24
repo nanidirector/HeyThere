@@ -10,11 +10,14 @@ import {
 } from "lucide-react";
 
 import InputField from "../components/InputField";
+
 import PasswordField from "../components/PasswordField";
 
 import useAuthForm from "../hooks/useAuthForm";
 
-import { signupUser } from "../services/demoAuth";
+import {
+  signupUser,
+} from "../services/authService";
 
 const initialValues = {
   fullName: "",
@@ -29,20 +32,28 @@ function Signup() {
     handleSubmit,
     loading,
     feedback,
-  } = useAuthForm(initialValues, signupUser);
+  } = useAuthForm(
+    initialValues,
+    signupUser
+  );
 
   return (
     <div className="auth-form">
 
       <div className="form-heading">
+
         <h2>Create your account</h2>
 
         <p>
-          Join Chirp and start connecting.
+          Join HeyThere and start connecting.
         </p>
+
       </div>
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+      >
 
         <InputField
           {...getFieldProps("fullName")}
@@ -80,7 +91,9 @@ function Signup() {
         {feedback && (
           <div
             className={`feedback ${
-              feedback.success ? "success" : "failure"
+              feedback.success
+                ? "success"
+                : "failure"
             }`}
             role="status"
           >
@@ -90,7 +103,10 @@ function Signup() {
               <CircleAlert size={20} />
             )}
 
-            <span>{feedback.message}</span>
+            <span>
+              {feedback.message}
+            </span>
+
           </div>
         )}
 
@@ -99,21 +115,32 @@ function Signup() {
           type="submit"
           disabled={loading}
         >
+
           {loading ? (
             <>
-              <LoaderCircle className="spinner" size={21} />
+              <LoaderCircle
+                className="spinner"
+                size={21}
+              />
+
               Creating account...
             </>
           ) : (
             "Create account"
           )}
+
         </button>
 
       </form>
 
       <p className="switch-page">
+
         Already have an account?{" "}
-        <Link to="/login">Log in</Link>
+
+        <Link to="/login">
+          Log in
+        </Link>
+
       </p>
 
     </div>

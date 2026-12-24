@@ -3,9 +3,9 @@ import { Outlet } from "react-router-dom";
 import { Info, Moon, Sun } from "lucide-react";
 import "../styles/auth.css";
 
-function ChirpLogo() {
+function HeyThereLogo() {
   return (
-    <div className="chirp-logo">
+    <div className="HeyThere-logo">
       <svg
         viewBox="0 0 52 44"
         fill="currentColor"
@@ -23,14 +23,14 @@ function ChirpLogo() {
         <path d="M12 0C22 2 30 6 34 14L31 16C26 9 19 4 12 0Z" />
       </svg>
 
-      Chirp
+      HeyThere
     </div>
   );
 }
 
 function readTheme() {
   try {
-    return localStorage.getItem("chirp-theme") === "dark";
+    return localStorage.getItem("HeyThere-theme") === "dark";
   } catch {
     return false;
   }
@@ -48,7 +48,7 @@ export default function AuthLayout() {
 
     try {
       localStorage.setItem(
-        "chirp-theme",
+        "HeyThere-theme",
         dark ? "light" : "dark"
       );
     } catch {
@@ -63,11 +63,11 @@ export default function AuthLayout() {
     >
       <section
         className="auth-panel"
-        aria-label="Chirp account"
+        aria-label="HeyThere account"
       >
         <header className="auth-header">
 
-          <ChirpLogo />
+          <HeyThereLogo />
 
           <button
             type="button"
@@ -91,17 +91,17 @@ export default function AuthLayout() {
 
         <footer className="demo-notice">
 
-          <Info size={15} aria-hidden="true" />
+  <Info size={15} aria-hidden="true" />
 
-          <span>
-            Demo only. Use test details. Refreshing clears accounts.
-          </span>
+  <span>
+    Use your email address or phone number to log in.
+  </span>
 
-        </footer>
+</footer>
       </section>
 
       <aside
-        className="chirp-landscape"
+        className="HeyThere-landscape"
         aria-hidden="true"
       >
         <p>

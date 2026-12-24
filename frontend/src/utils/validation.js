@@ -1,9 +1,11 @@
-import { parsePhoneNumberFromString } from "libphonenumber-js";
+import {
+  parsePhoneNumberFromString,
+} from "libphonenumber-js";
 
 export function normalizePhone(value) {
   const text = value.trim();
 
-  if (!/^\+?[\d\s()-]+$/.test(text)) {
+  if (!/^\+?[\d ()-]{6,32}$/.test(text)) {
     return "";
   }
 
@@ -15,7 +17,9 @@ export function normalizePhone(value) {
     }
   );
 
-  return phone?.isValid() ? phone.number : "";
+  return phone?.isValid()
+    ? phone.number
+    : "";
 }
 
 export function normalizeEmail(value) {
@@ -23,9 +27,13 @@ export function normalizeEmail(value) {
 }
 
 export function isValidEmail(value) {
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const emailPattern =
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  return emailPattern.test(value.trim());
+  return (
+    value.trim().length <= 254 &&
+    emailPattern.test(value.trim())
+  );
 }
 
 export function validateField(name, value) {
@@ -73,7 +81,7 @@ export function validateField(name, value) {
 
     case "password":
 
-      if (!value || !value.trim()) {
+      if (!value.trim()) {
         return "Password is required.";
       }
 
@@ -81,8 +89,8 @@ export function validateField(name, value) {
         return "Password must contain at least 8 characters.";
       }
 
-      if (new TextEncoder().encode(value).length > 72) {
-        return "Password exceeds the demo's 72-byte limit.";
+      if (value.length > 128) {
+        return "Password cannot exceed 128 characters.";
       }
 
       return "";

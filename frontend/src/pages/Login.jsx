@@ -8,11 +8,14 @@ import {
 } from "lucide-react";
 
 import InputField from "../components/InputField";
+
 import PasswordField from "../components/PasswordField";
 
 import useAuthForm from "../hooks/useAuthForm";
 
-import { loginUser } from "../services/demoAuth";
+import {
+  loginUser,
+} from "../services/authService";
 
 const initialValues = {
   identifier: "",
@@ -25,20 +28,28 @@ function Login() {
     handleSubmit,
     loading,
     feedback,
-  } = useAuthForm(initialValues, loginUser);
+  } = useAuthForm(
+    initialValues,
+    loginUser
+  );
 
   return (
     <div className="auth-form">
 
       <div className="form-heading">
+
         <h2>Welcome back</h2>
 
         <p>
           Log in to continue your conversations.
         </p>
+
       </div>
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+      >
 
         <InputField
           {...getFieldProps("identifier")}
@@ -57,7 +68,9 @@ function Login() {
         {feedback && (
           <div
             className={`feedback ${
-              feedback.success ? "success" : "failure"
+              feedback.success
+                ? "success"
+                : "failure"
             }`}
             role="status"
           >
@@ -67,7 +80,10 @@ function Login() {
               <CircleAlert size={20} />
             )}
 
-            <span>{feedback.message}</span>
+            <span>
+              {feedback.message}
+            </span>
+
           </div>
         )}
 
@@ -76,21 +92,32 @@ function Login() {
           type="submit"
           disabled={loading}
         >
+
           {loading ? (
             <>
-              <LoaderCircle className="spinner" size={21} />
+              <LoaderCircle
+                className="spinner"
+                size={21}
+              />
+
               Logging in...
             </>
           ) : (
             "Log in"
           )}
+
         </button>
 
       </form>
 
       <p className="switch-page">
+
         Don't have an account?{" "}
-        <Link to="/signup">Create account</Link>
+
+        <Link to="/signup">
+          Create account
+        </Link>
+
       </p>
 
     </div>
