@@ -1,9 +1,7 @@
-const API_URL = "/api/auth";
-
-async function sendRequest(endpoint, body) {
+async function post(action, body) {
   try {
     const response = await fetch(
-      `${API_URL}/${endpoint}`,
+      "/api/auth/" + action,
       {
         method: "POST",
 
@@ -17,53 +15,36 @@ async function sendRequest(endpoint, body) {
       }
     );
 
-    const result = await response.json();
-
-    if (!response.ok) {
-      return {
-        success: false,
-
-        message:
-          result.message ||
-          "Request failed. Please try again.",
-      };
-    }
+    const data = await response.json();
 
     return {
-      success: result.success,
+      success:
+        response.ok &&
+        data.success === true,
 
-      message: result.message,
-
-      user: result.user,
+      message:
+        data.message ||
+        "Unexpected API response.",
     };
-
-  } catch (error) {
-    if (error.name === "TimeoutError") {
-      return {
-        success: false,
-
-        message:
-          "Request timed out. Please try again.",
-      };
-    }
-
+  } catch {
     return {
       success: false,
 
       message:
-        "Unable to reach the server. Please try again.",
+        "Could not reach the API. Check the backend and Vite proxy.",
     };
   }
 }
 
+// Signup
 
-export async function signupUser({
+export function signupUser({
   fullName,
   email,
   phone,
   password,
 }) {
-  return sendRequest("signup", {
+  return post("signup", {
     name: fullName,
     email,
     phone,
@@ -71,14 +52,20 @@ export async function signupUser({
   });
 }
 
-
+// Login
 
 export async function loginUser({
   identifier,
   password,
 }) {
-  return sendRequest("login", {
+  const result = await post("login", {
     identifier,
     password,
   });
+
+  if (result.success) {
+    window.location.replace("/chat");
+  }
+
+  return result;
 }

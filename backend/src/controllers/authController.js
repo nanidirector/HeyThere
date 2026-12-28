@@ -1,40 +1,102 @@
+const { startSession } = require("../middleware/session");
+
+const argon2 = require("argon2");
+
+const { Validator } = require("sequelize");
+
+const {
+  parsePhoneNumberFromString,
+} = require("libphonenumber-js");
+
 const User = require("../models/User");
 
-const {
-  validateSignup,
-  validateLogin,
-} = require("../utils/validation");
+// Password hashing configuration
 
-const {
-  hashPassword,
-  verifyPassword,
-} = require("../services/passwordService");
+const options = {
+  type: argon2.argon2id,
+  memoryCost: 19456,
+  timeCost: 2,
+  parallelism: 1,
+};
 
+// Remove unnecessary spaces
 
+function text(value) {
+  return typeof value === "string"
+    ? value.trim()
+    : "";
+}
 
-async function signup(req, res) {
-  const { error, data } = validateSignup(
-    req.body || {}
+// Normalize phone number
+
+function normalizePhone(value) {
+  const raw = text(value);
+
+  if (!/^\+?[\d ()-]{6,32}$/.test(raw)) {
+    return "";
+  }
+
+  const phone = parsePhoneNumberFromString(raw, {
+    defaultCountry: "IN",
+    extract: false,
+  });
+
+  return phone?.isValid()
+    ? phone.number
+    : "";
+}
+
+// Validate password
+
+function validPassword(value) {
+  return (
+    typeof value === "string" &&
+    value.trim().length > 0 &&
+    value.length >= 8 &&
+    value.length <= 128
+  );
+}
+
+// =========================================
+// SIGNUP CONTROLLER
+// =========================================
+
+exports.signup = async (req, res) => {
+  const body = req.body || {};
+
+  const name = text(
+    body.name ?? body.fullName
   );
 
-  if (error) {
+  const email = text(
+    body.email
+  ).toLowerCase();
+
+  const phone = normalizePhone(body.phone);
+
+  if (
+    name.length < 2 ||
+    name.length > 80 ||
+    !Validator.isEmail(email) ||
+    !phone ||
+    !validPassword(body.password)
+  ) {
     return res.status(400).json({
       success: false,
 
-      message: error,
+      message:
+        "Check your name, email, phone and password (8–128 characters).",
     });
   }
 
-  const {
-    name,
-    email,
-    phone,
-    password,
-  } = data;
+  // Hash password
 
-  const passwordHash = await hashPassword(
-    password
+  const passwordHash = await argon2.hash(
+    body.password,
+    options
   );
+
+  // Save user in MySQL
 
   await User.create({
     name,
@@ -43,47 +105,69 @@ async function signup(req, res) {
     passwordHash,
   });
 
-  return res.status(201).json({
+  res.status(201).json({
     success: true,
 
     message:
-      "Account created successfully! You can now log in.",
+      "Account created! You can now log in.",
   });
-}
+};
 
+// =========================================
+// LOGIN CONTROLLER
+// =========================================
 
-async function login(req, res) {
-  const { error, data } = validateLogin(
-    req.body || {}
+exports.login = async (req, res) => {
+  const body = req.body || {};
+
+  const id = text(
+    body.identifier ??
+      body.email ??
+      body.phone
   );
 
-  if (error) {
+  const email = id.toLowerCase();
+
+  const phone = normalizePhone(id);
+
+  if (
+    (!Validator.isEmail(email) && !phone) ||
+    !text(body.password) ||
+    body.password.length > 128
+  ) {
     return res.status(400).json({
       success: false,
 
-      message: error,
+      message:
+        "Enter a valid email or phone number and your password.",
     });
   }
 
-  const { where, password } = data;
+  // Search for user
 
   const user = await User.findOne({
-    where,
+    where: phone
+      ? { phone }
+      : { email },
   });
 
-  let passwordMatches = false;
+  let matches = false;
+
+  // Verify password
 
   if (user) {
-    passwordMatches = await verifyPassword(
+    matches = await argon2.verify(
       user.passwordHash,
-      password
+      body.password
     );
   } else {
-    // Perform comparable work for unknown users.
-    await hashPassword(password);
+    await argon2.hash(
+      body.password,
+      options
+    );
   }
 
-  if (!passwordMatches) {
+  if (!matches) {
     return res.status(401).json({
       success: false,
 
@@ -92,18 +176,16 @@ async function login(req, res) {
     });
   }
 
-  return res.status(200).json({
+  // Create JWT session
+
+  startSession(res, user);
+
+  res.status(200).json({
     success: true,
-    message : `Login successful. Welcome, ${user.name}!`,
 
-    user :{
-        id: user.id,
-        name :user.name,
-    },
-});
-}
-
-module.exports ={
-    signup,
-    login,
+    message:
+      "Login successful. Welcome, " +
+      user.name +
+      "!",
+  });
 };

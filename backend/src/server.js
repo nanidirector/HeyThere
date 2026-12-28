@@ -1,8 +1,14 @@
+require("dotenv").config({
+  quiet: true,
+});
+
 const app = require("./app");
 
 const sequelize = require("./config/database");
 
-require("./models/User");
+const User = require("./models/User");
+
+const Message = require("./models/Message");
 
 const PORT = Number(process.env.PORT || 5000);
 
@@ -14,10 +20,16 @@ async function startServer() {
       "MySQL database connected successfully"
     );
 
-    await sequelize.sync();
+    await User.sync();
 
     console.log(
-      "Database tables synchronized successfully"
+      "Users table synchronized successfully"
+    );
+
+    await Message.sync();
+
+    console.log(
+      "Messages table synchronized successfully"
     );
 
     const server = app.listen(
@@ -25,24 +37,39 @@ async function startServer() {
       "127.0.0.1",
       () => {
         console.log(
-          "Server running on http://127.0.0.1:" + PORT
+          "Server running on http://127.0.0.1:" +
+            PORT
         );
       }
     );
 
     server.on("error", (error) => {
       console.error(
-        "Server startup failed:",
-        error.code
+        "Server error:",
+        error.message
       );
 
       process.exit(1);
     });
-
   } catch (error) {
     console.error(
-      "Database startup failed:",
-      error.original?.code || error.message
+      "Database startup failed"
+    );
+
+    console.error(
+      "Error name:",
+      error.name
+    );
+
+    console.error(
+      "Error code:",
+      error.original?.code || error.code
+    );
+
+    console.error(
+      "Error message:",
+      error.original?.sqlMessage ||
+        error.message
     );
 
     process.exit(1);

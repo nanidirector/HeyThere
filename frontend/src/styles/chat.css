@@ -1,6 +1,7 @@
-/* ================================================
-   HEYTHERE — COASTAL CHAT EXPERIENCE
-================================================ */
+/* ==================================================
+   HEYTHERE — REAL-TIME CHAT APPLICATION
+   Coastal Day & Night Theme
+================================================== */
 
 body:has(.hc) {
   min-width: 0;
@@ -14,9 +15,9 @@ body:has(.hc) {
   box-sizing: border-box;
 }
 
-/* ================================================
+/* ==================================================
    DAY THEME
-================================================ */
+================================================== */
 
 .hc {
   --sky: #b9dffa;
@@ -48,6 +49,8 @@ body:has(.hc) {
   height: 100vh;
   height: 100dvh;
 
+  overflow: hidden;
+
   color: var(--ink);
   background: var(--paper);
 
@@ -55,13 +58,11 @@ body:has(.hc) {
     "DM Sans",
     system-ui,
     sans-serif;
-
-  overflow: hidden;
 }
 
-/* ================================================
+/* ==================================================
    NIGHT THEME
-================================================ */
+================================================== */
 
 .hc[data-dark="true"] {
   --sky: #020e28;
@@ -83,9 +84,9 @@ body:has(.hc) {
   color-scheme: dark;
 }
 
-/* ================================================
+/* ==================================================
    COMMON ELEMENTS
-================================================ */
+================================================== */
 
 .hc :is(button, input, textarea) {
   border: 0;
@@ -97,6 +98,16 @@ body:has(.hc) {
 
 .hc button {
   cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.hc button:disabled {
+  cursor: not-allowed;
 }
 
 .hc :is(a, button, .hc-log):focus-visible {
@@ -120,16 +131,20 @@ body:has(.hc) {
 .hc-room {
   display: flex;
   flex-direction: column;
+
   min-width: 0;
   min-height: 0;
 }
 
-/* ================================================
+/* ==================================================
    LEFT SIDEBAR
-================================================ */
+================================================== */
 
 .hc-side {
   padding: 0 14px;
+
+  background: var(--paper);
+
   border-right: 1px solid var(--line);
 }
 
@@ -139,25 +154,31 @@ body:has(.hc) {
 .hc-room header,
 .hc-compose {
   display: flex;
+
   align-items: center;
+
   gap: 11px;
 }
 
-/* ================================================
+/* ==================================================
    HEYTHERE LOGO
-================================================ */
+================================================== */
 
 .hc-brand {
   margin: 23px 12px;
+
   gap: 7px;
 
   width: fit-content;
 
   color: inherit;
+
   text-decoration: none;
 
   font-size: 28px;
+
   font-weight: 850;
+
   letter-spacing: -0.065em;
 }
 
@@ -166,14 +187,23 @@ body:has(.hc) {
   color: var(--action);
 }
 
-/* ================================================
+.hc-brand svg {
+  transition: transform 0.25s ease;
+}
+
+.hc-brand:hover svg {
+  transform: translateY(-3px) rotate(-5deg);
+}
+
+/* ==================================================
    SEARCH BAR
-================================================ */
+================================================== */
 
 .hc-search {
   background: var(--field);
 
   margin: 0 7px;
+
   padding: 13px 16px;
 
   border-radius: 30px;
@@ -181,35 +211,46 @@ body:has(.hc) {
 
 .hc-search svg {
   color: var(--soft);
+
   flex: none;
 }
 
 .hc-search input {
   flex: 1;
+
+  width: 100%;
+
   font-size: 15px;
 }
 
-/* ================================================
-   CONVERSATION HEADING
-================================================ */
+/* ==================================================
+   CHAT HEADING
+================================================== */
 
 .hc-side h2 {
   margin: 22px 12px 12px;
 
   font-size: 26px;
+
+  font-weight: 750;
+
   letter-spacing: -0.055em;
 }
 
-/* ================================================
+/* ==================================================
    CONVERSATION LIST
-================================================ */
+================================================== */
 
 .hc-side nav {
   flex: 1;
 
+  min-height: 0;
+
   overflow-y: auto;
 
   scrollbar-width: thin;
+
+  scrollbar-color: var(--line) transparent;
 }
 
 .hc-side nav button {
@@ -218,6 +259,8 @@ body:has(.hc) {
   text-align: left;
 
   padding: 15px 12px;
+
+  margin-bottom: 4px;
 
   border-radius: 18px;
 }
@@ -228,6 +271,7 @@ body:has(.hc) {
 
 .hc-side nav button[aria-current="true"] {
   background: var(--action);
+
   color: var(--on-action);
 }
 
@@ -235,12 +279,13 @@ body:has(.hc) {
   outline-color: var(--on-action);
 }
 
-/* ================================================
-   PROFILE AVATARS
-================================================ */
+/* ==================================================
+   USER PROFILE AVATAR
+================================================== */
 
 .hc-avatar {
   display: grid;
+
   place-items: center;
 
   flex: none;
@@ -249,20 +294,24 @@ body:has(.hc) {
   height: 44px;
 
   font-weight: 750;
+
   font-size: 15px;
 
   color: #101f40;
 
   border-radius: 50%;
+
+  text-transform: uppercase;
 }
 
-/* ================================================
+/* ==================================================
    CONVERSATION PREVIEW
-================================================ */
+================================================== */
 
 .hc-preview,
 .hc-title {
   flex: 1;
+
   min-width: 0;
 }
 
@@ -273,7 +322,14 @@ body:has(.hc) {
   white-space: nowrap;
 
   overflow: hidden;
+
   text-overflow: ellipsis;
+}
+
+.hc-preview strong {
+  font-size: 16px;
+
+  font-weight: 700;
 }
 
 .hc-preview small {
@@ -291,12 +347,14 @@ body:has(.hc) {
 
   font-size: 12px;
 
+  white-space: nowrap;
+
   opacity: 0.82;
 }
 
-/* ================================================
-   SIDEBAR FOOTER
-================================================ */
+/* ==================================================
+   LOGGED-IN USER FOOTER
+================================================== */
 
 .hc-side footer,
 .hc-side nav p {
@@ -308,31 +366,69 @@ body:has(.hc) {
 }
 
 .hc-side footer {
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  gap: 8px;
+
   border-top: 1px solid var(--line);
 }
 
-/* ================================================
-   CHAT WINDOW
-================================================ */
+.hc-side footer span {
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+.hc-side footer button {
+  flex: none;
+
+  color: var(--action);
+
+  font-weight: 700;
+
+  padding: 8px 12px;
+
+  border-radius: 12px;
+}
+
+.hc-side footer button:hover {
+  background: var(--field);
+}
+
+/* ==================================================
+   MAIN CHAT WINDOW
+================================================== */
 
 .hc-room {
   position: relative;
+
   isolation: isolate;
+
+  overflow: hidden;
 
   background: var(--sky);
 }
 
-/* ================================================
+/* ==================================================
    COASTAL WALLPAPER
-================================================ */
+================================================== */
 
 .hc-room[data-art="true"]::before {
   content: "";
 
   position: absolute;
+
   z-index: -1;
 
   inset: auto 0 0;
+
+  width: 100%;
 
   aspect-ratio: 1.6;
 
@@ -341,6 +437,8 @@ body:has(.hc) {
   background:
     var(--art)
     center 68% / cover;
+
+  background-repeat: no-repeat;
 
   mask-image:
     linear-gradient(
@@ -351,9 +449,9 @@ body:has(.hc) {
   pointer-events: none;
 }
 
-/* ================================================
+/* ==================================================
    CHAT HEADER
-================================================ */
+================================================== */
 
 .hc-room header {
   padding: 16px 4%;
@@ -362,26 +460,36 @@ body:has(.hc) {
 
   backdrop-filter: blur(15px);
 
+  -webkit-backdrop-filter: blur(15px);
+
   border-bottom: 1px solid var(--line);
+
+  z-index: 2;
 }
 
 .hc-title h1 {
   margin: 0;
 
   font-size: 19px;
+
+  font-weight: 750;
+
   letter-spacing: -0.04em;
 }
 
 .hc-title small {
   color: var(--soft);
+
+  font-size: 13px;
 }
 
-/* ================================================
+/* ==================================================
    HEADER BUTTONS
-================================================ */
+================================================== */
 
 .hc-room button {
   display: grid;
+
   place-items: center;
 
   flex: none;
@@ -404,9 +512,13 @@ body:has(.hc) {
   background: var(--field);
 }
 
-/* ================================================
+.hc-room button:enabled:active {
+  transform: scale(0.94);
+}
+
+/* ==================================================
    MESSAGE HISTORY
-================================================ */
+================================================== */
 
 .hc-history {
   flex: 1;
@@ -425,6 +537,8 @@ body:has(.hc) {
 
   scrollbar-width: thin;
 
+  scrollbar-color: #64748b66 transparent;
+
   padding:
     18px
     max(
@@ -433,12 +547,14 @@ body:has(.hc) {
     );
 }
 
-/* ================================================
+/* ==================================================
    DATE SEPARATOR
-================================================ */
+================================================== */
 
 .hc-day {
   width: fit-content;
+
+  max-width: 100%;
 
   margin: 6px auto 18px;
 
@@ -451,12 +567,17 @@ body:has(.hc) {
   padding: 6px 15px;
 
   font-size: 12px;
+
   font-weight: 650;
+
+  text-align: center;
+
+  overflow-wrap: anywhere;
 }
 
-/* ================================================
+/* ==================================================
    RECEIVED MESSAGE BUBBLES
-================================================ */
+================================================== */
 
 .hc-msg {
   position: relative;
@@ -477,6 +598,10 @@ body:has(.hc) {
 
   box-shadow: var(--shadow);
 
+  color: var(--ink);
+
+  font-size: 16px;
+
   line-height: 1.5;
 
   white-space: pre-wrap;
@@ -484,9 +609,9 @@ body:has(.hc) {
   overflow-wrap: anywhere;
 }
 
-/* ================================================
+/* ==================================================
    SENT MESSAGE BUBBLES
-================================================ */
+================================================== */
 
 .hc-msg[data-mine="true"] {
   margin-left: auto;
@@ -498,29 +623,9 @@ body:has(.hc) {
   color: var(--on-action);
 }
 
-/* ================================================
-   SHARED IMAGES
-================================================ */
-
-.hc-msg img {
-  display: block;
-
-  width: 290px;
-  max-width: 100%;
-
-  aspect-ratio: 2 / 1;
-
-  object-fit: cover;
-  object-position: 50% 55%;
-
-  border-radius: 12px;
-
-  margin-bottom: 9px;
-}
-
-/* ================================================
+/* ==================================================
    MESSAGE TIMESTAMPS
-================================================ */
+================================================== */
 
 .hc-msg time {
   float: right;
@@ -530,11 +635,35 @@ body:has(.hc) {
   margin: 7px 0 0 14px;
 
   opacity: 0.85;
+
+  white-space: nowrap;
 }
 
-/* ================================================
+/* ==================================================
+   SHARED IMAGE SUPPORT
+================================================== */
+
+.hc-msg img {
+  display: block;
+
+  width: 290px;
+
+  max-width: 100%;
+
+  aspect-ratio: 2 / 1;
+
+  object-fit: cover;
+
+  object-position: 50% 55%;
+
+  border-radius: 12px;
+
+  margin-bottom: 9px;
+}
+
+/* ==================================================
    SCREEN READER SUPPORT
-================================================ */
+================================================== */
 
 .hc-sr {
   position: absolute;
@@ -547,24 +676,33 @@ body:has(.hc) {
   clip-path: inset(50%);
 }
 
-/* ================================================
-   JUMP TO LATEST MESSAGE
-================================================ */
+/* ==================================================
+   SCROLL TO LATEST MESSAGE
+================================================== */
 
 .hc-room .hc-jump {
   position: absolute;
 
   bottom: 12px;
+
   right: 4%;
 
   background: var(--paper);
 
+  color: var(--action);
+
   box-shadow: var(--shadow);
+
+  z-index: 3;
 }
 
-/* ================================================
-   FLOATING MESSAGE INPUT
-================================================ */
+.hc-room .hc-jump:hover {
+  transform: translateY(-3px);
+}
+
+/* ==================================================
+   FLOATING MESSAGE COMPOSER
+================================================== */
 
 .hc-compose {
   position: relative;
@@ -585,11 +723,13 @@ body:has(.hc) {
   border-radius: 30px;
 
   box-shadow: 0 7px 30px #0c224735;
+
+  z-index: 3;
 }
 
-/* ================================================
-   MESSAGE TEXTAREA
-================================================ */
+/* ==================================================
+   MESSAGE INPUT TEXTAREA
+================================================== */
 
 .hc-compose textarea {
   flex: 1;
@@ -599,18 +739,23 @@ body:has(.hc) {
   field-sizing: content;
 
   min-height: 42px;
+
   max-height: 130px;
+
+  overflow-y: auto;
 
   line-height: 22px;
 
   padding: 10px 0;
 
   font-size: 16px;
+
+  scrollbar-width: thin;
 }
 
-/* ================================================
-   SEND BUTTON
-================================================ */
+/* ==================================================
+   SEND MESSAGE BUTTON
+================================================== */
 
 .hc-room .hc-send {
   background: var(--action);
@@ -622,6 +767,8 @@ body:has(.hc) {
   background: var(--action);
 
   filter: brightness(1.1);
+
+  transform: scale(1.05);
 }
 
 .hc-room .hc-send:disabled {
@@ -630,18 +777,22 @@ body:has(.hc) {
   opacity: 0.55;
 }
 
-/* ================================================
+/* ==================================================
    EMOJI PICKER
-================================================ */
+================================================== */
 
 .hc-emojis {
   position: absolute;
 
   bottom: calc(100% + 10px);
+
   left: 0;
 
   display: flex;
+
   flex-wrap: wrap;
+
+  max-width: 100%;
 
   padding: 6px;
 
@@ -650,15 +801,157 @@ body:has(.hc) {
   background: var(--paper);
 
   box-shadow: var(--shadow);
+
+  z-index: 5;
 }
 
 .hc-emojis button {
   font-size: 21px;
 }
 
-/* ================================================
+.hc-emojis button:hover {
+  transform: scale(1.15);
+}
+
+/* ==================================================
+   LOADING AND EMPTY CHAT STATES
+================================================== */
+
+.hc.hc-status {
+  grid-template-columns: 1fr;
+
+  place-items: center;
+
+  text-align: center;
+
+  padding: 20px;
+
+  background: var(--sky);
+}
+
+.hc-status > div {
+  width: min(460px, 100%);
+
+  padding: 40px 28px;
+
+  background: var(--paper);
+
+  border: 1px solid var(--line);
+
+  border-radius: 28px;
+
+  box-shadow: var(--shadow);
+}
+
+.hc-status h1 {
+  margin: 0;
+
+  color: var(--action);
+
+  font-size: 36px;
+
+  font-weight: 800;
+
+  letter-spacing: -0.06em;
+}
+
+.hc-status p {
+  margin: 16px auto;
+
+  max-width: 400px;
+
+  color: var(--soft);
+
+  line-height: 1.6;
+}
+
+.hc-status button {
+  background: var(--action);
+
+  color: var(--on-action);
+
+  padding: 12px 18px;
+
+  border-radius: 22px;
+
+  margin: 5px;
+
+  font-weight: 650;
+}
+
+/* ==================================================
+   ERROR MESSAGE
+================================================== */
+
+.hc-error {
+  padding: 10px 18px;
+
+  margin: 0 auto;
+
+  max-width: 94%;
+
+  border-radius: 16px;
+
+  color: #8b2525;
+
+  background: #fff0eb;
+
+  font-size: 14px;
+
+  font-weight: 500;
+
+  overflow-wrap: anywhere;
+}
+
+.hc[data-dark="true"] .hc-error {
+  background: #48262f;
+
+  color: #ffb4b4;
+}
+
+/* ==================================================
+   CUSTOM SCROLLBARS
+================================================== */
+
+.hc-log::-webkit-scrollbar,
+.hc-side nav::-webkit-scrollbar {
+  width: 6px;
+}
+
+.hc-log::-webkit-scrollbar-track,
+.hc-side nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hc-log::-webkit-scrollbar-thumb,
+.hc-side nav::-webkit-scrollbar-thumb {
+  background: #64748b55;
+
+  border-radius: 20px;
+}
+
+.hc-log::-webkit-scrollbar-thumb:hover,
+.hc-side nav::-webkit-scrollbar-thumb:hover {
+  background: #64748b99;
+}
+
+/* ==================================================
+   TABLET RESPONSIVE DESIGN
+================================================== */
+
+@media (max-width: 1000px) {
+  .hc-log {
+    padding: 18px 5%;
+  }
+
+  .hc-compose {
+    width: 92%;
+  }
+}
+
+/* ==================================================
    MOBILE RESPONSIVE DESIGN
-================================================ */
+================================================== */
 
 @media (max-width: 740px) {
   .hc {
@@ -676,6 +969,7 @@ body:has(.hc) {
 
   .hc-room header {
     padding: 10px;
+
     gap: 6px;
   }
 
@@ -683,9 +977,15 @@ body:has(.hc) {
     font-size: 16px;
   }
 
+  .hc-title small {
+    font-size: 12px;
+  }
+
   .hc-room .hc-avatar {
     width: 36px;
+
     height: 36px;
+
     font-size: 13px;
   }
 
@@ -695,6 +995,7 @@ body:has(.hc) {
 
   .hc-msg {
     max-width: 88%;
+
     font-size: 15px;
   }
 
@@ -705,6 +1006,67 @@ body:has(.hc) {
       max(12px, env(safe-area-inset-bottom));
 
     padding: 6px;
+
     gap: 5px;
+  }
+
+  .hc-side {
+    padding: 0 12px;
+  }
+
+  .hc-brand {
+    margin: 20px 12px;
+  }
+
+  .hc-emojis button {
+    width: 38px;
+
+    height: 38px;
+  }
+}
+
+/* ==================================================
+   SMALL MOBILE DEVICES
+================================================== */
+
+@media (max-width: 380px) {
+  .hc-room header {
+    padding: 8px;
+
+    gap: 4px;
+  }
+
+  .hc-room button {
+    width: 38px;
+
+    height: 38px;
+  }
+
+  .hc-title h1 {
+    font-size: 15px;
+  }
+
+  .hc-msg {
+    max-width: 90%;
+
+    padding: 10px 13px;
+  }
+
+  .hc-compose textarea {
+    font-size: 16px;
+  }
+
+  .hc-preview strong {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc *,
+  .hc *::before,
+  .hc *::after {
+    animation: none !important;
+
+    transition: none !important;
   }
 }
