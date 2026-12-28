@@ -42,13 +42,13 @@ function Signup() {
 
       <div className="form-heading">
 
-        <h2>Create your account</h2>
+  <h2>Create your account</h2>
 
-        <p>
-          Join HeyThere and start connecting.
-        </p>
+  <p>
+    Join HeyThere and start connecting.
+  </p>
 
-      </div>
+</div>
 
       <form
         onSubmit={handleSubmit}

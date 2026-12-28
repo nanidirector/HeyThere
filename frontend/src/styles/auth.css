@@ -1,32 +1,62 @@
+/* =========================================
+   HEYTHERE
+   CLOSER WITH EVERY HELLO
+========================================= */
+
+body:has(.coast) {
+  min-width: 0;
+}
 
 
-.auth-shell {
-  --paper: #fbfbf6;
-  --field: #fffefa;
-  --ink: #152f26;
-  --muted: #57685f;
-  --line: #ccd4ca;
-  --icon: #64796e;
-  --placeholder: #68746b;
-  --action: #125641;
-  --hover: #0b4231;
-  --button-text: #fffef8;
-  --focus: #26765a;
-  --danger: #b12d2d;
-  --success: #166743;
+/* =========================================
+   LIGHT THEME
+========================================= */
 
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.coast {
+  --sky: #b9dffa;
 
-  min-height: 100vh;
+  --ink: #101f40;
+
+  --soft: #3d526d;
+
+  --accent: #154dc4;
+
+  --action: #134bc7;
+
+  --on-action: white;
+
+  --card: #fffefaed;
+
+  --field: #ffffff;
+
+  --line: #cbd5e3;
+
+  --glass: #ffffff82;
+
+  --error: #b5253b;
+
+  --ok: #13704d;
+
+  position: relative;
+
+  isolation: isolate;
+
+  overflow: clip;
+
   min-height: 100svh;
 
-  padding: clamp(12px, 1.3vw, 24px);
+  display: flex;
+
+  flex-direction: column;
+
+  background: var(--sky);
 
   color: var(--ink);
-  background: var(--paper);
 
-  color-scheme: light;
+  font-family:
+    "DM Sans",
+    system-ui,
+    sans-serif;
 }
 
 
@@ -34,179 +64,429 @@
    DARK THEME
 ========================================= */
 
-.auth-shell[data-theme="dark"] {
-  --paper: #10241f;
-  --field: #192f28;
-  --ink: #f7f7eb;
-  --muted: #b2c5bb;
-  --line: #415c51;
-  --icon: #a9bdb3;
-  --placeholder: #99afa3;
-  --action: #afe3ba;
-  --hover: #cbefce;
-  --button-text: #102c22;
-  --focus: #b7ebbb;
-  --danger: #ffa699;
-  --success: #a2ebbf;
+.coast[data-dark="true"] {
+  --sky: #020e28;
+
+  --ink: #fffaf1;
+
+  --soft: #c0cee6;
+
+  --accent: #ffbc78;
+
+  --action: #ffbb72;
+
+  --on-action: #101b34;
+
+  --card: #101e39f5;
+
+  --field: #142744;
+
+  --line: #3c5172;
+
+  --glass: #1d345dbd;
+
+  --error: #ff9eac;
+
+  --ok: #83e3c1;
 
   color-scheme: dark;
 }
 
 
 /* =========================================
-   TEXT SELECTION AND ACCESSIBILITY
+   COMMON COMPONENT STYLES
 ========================================= */
 
-.auth-shell ::selection {
-  background: #f6cf8e;
-  color: #162d23;
+.coast a,
+.coast button {
+  color: inherit;
+
+  text-decoration: none;
+
+  background: none;
+
+  border: 0;
+
+  font: inherit;
+
+  cursor: pointer;
 }
 
-.auth-shell :is(button, a):focus-visible {
-  outline: 3px solid var(--focus);
+.coast :is(a, button):focus-visible {
+  outline: 3px solid var(--accent);
+
   outline-offset: 4px;
 }
 
 
 /* =========================================
-   LEFT AUTHENTICATION PANEL
+   BACKGROUND ILLUSTRATION
 ========================================= */
 
-.auth-panel {
-  width: min(100% - 76px, 444px);
+.scenery {
+  position: absolute;
 
-  margin-inline: auto;
+  inset: auto 0 0;
 
-  display: flex;
-  flex-direction: column;
+  z-index: -1;
 
-  padding-block:
-    clamp(16px, 3.3vh, 52px)
-    clamp(12px, 2.4vh, 38px);
+  height: min(100%, 62.5vw);
+
+  background:
+    url("../assets/day.webp")
+    center 72% / cover;
+
+  mask-image: linear-gradient(
+    transparent,
+    black 12%
+  );
+}
+
+
+/* Nighttime illustration */
+
+.coast[data-dark="true"] .scenery {
+  background-image:
+    url("../assets/night.webp");
 }
 
 
 /* =========================================
-   COMMON FLEX STYLES
+   CONVERSATION BUBBLES
 ========================================= */
 
-.auth-header,
-.chirp-logo,
-.demo-notice,
-.input-wrapper,
-.strength-container,
-.feedback,
-.submit-button {
+.scenery span {
+  position: absolute;
+
+  bottom: 48%;
+
+  left: 13%;
+
+  font-size: clamp(
+    12px,
+    1.25vw,
+    18px
+  );
+
+  padding: 0.75em 1.15em;
+
+  border-radius:
+    24px
+    24px
+    24px
+    5px;
+
+  color: #14213c;
+
+  background: white;
+
+  box-shadow:
+    0 10px 30px #17295020;
+
+  font-weight: 650;
+
+  transform: rotate(-4deg);
+}
+
+
+/* Right-side conversation bubble */
+
+.scenery span + span {
+  left: auto;
+
+  right: 13%;
+
+  bottom: 51%;
+
+  border-radius:
+    24px
+    24px
+    5px;
+
+  background: #184fc8;
+
+  color: white;
+
+  transform: rotate(4deg);
+}
+
+
+/* =========================================
+   SHARED FLEX STYLES
+========================================= */
+
+.coast-nav,
+.coast-nav > *,
+.coast-actions,
+.coast-actions a,
+.coast .input-wrapper,
+.coast .submit-button,
+.coast .feedback {
   display: flex;
+
   align-items: center;
+
+  gap: 10px;
 }
 
 
 /* =========================================
-   HEADER
+   NAVIGATION BAR
 ========================================= */
 
-.auth-header {
-  justify-content: space-between;
+.coast-nav {
+  padding:
+    clamp(16px, 3vh, 32px)
+    5vw;
 }
 
 
 /* =========================================
-   CHIRP LOGO
+   HEYTHERE LOGO
 ========================================= */
 
-.chirp-logo {
-  gap: 8px;
+.coast-nav .wordmark {
+  margin-right: auto;
 
-  color: var(--action);
+  gap: 7px;
 
-  font-size: 1.875rem;
-  line-height: 1;
-  font-weight: 800;
+  font-size: 29px;
+
+  font-weight: 850;
 
   letter-spacing: -0.065em;
 }
 
-.chirp-logo svg {
-  width: 43px;
+.wordmark svg {
+  color: var(--accent);
 }
 
 
 /* =========================================
-   ICONS AND THEME BUTTON
+   HEADER BUTTONS
 ========================================= */
 
-.theme-switch,
-.password-toggle,
-.input-icon {
-  display: grid;
-  place-items: center;
+.coast-nav button,
+.coast-nav a:last-child,
+.coast-actions a {
+  background: var(--glass);
 
-  flex-shrink: 0;
+  border: 1px solid #ffffff60;
 
-  color: var(--icon);
-  background: transparent;
+  border-radius: 50px;
+
+  height: 44px;
+
+  padding: 0 22px;
+
+  font-weight: 700;
+
+  justify-content: center;
+
+  backdrop-filter: blur(12px);
 }
 
-.theme-switch {
-  width: 42px;
-  height: 42px;
+.coast-nav button {
+  width: 44px;
 
-  border-radius: 50%;
-
-  border: 1px solid var(--line);
-
-  color: var(--ink);
+  padding: 0;
 }
 
-.theme-switch:hover,
-.password-toggle:hover {
-  color: var(--action);
 
-  background: color-mix(
-    in srgb,
-    var(--action) 7%,
-    transparent
+/* =========================================
+   LANDING PAGE
+========================================= */
+
+.coast-hero {
+  text-align: center;
+
+  width: 100%;
+
+  margin: auto;
+
+  padding:
+    4vh
+    20px
+    calc(4vh + min(12vw, 20vh));
+}
+
+
+/* =========================================
+   MAIN HEADLINE
+========================================= */
+
+.coast-hero h1 {
+  font-size: clamp(
+    60px,
+    min(8vw, 12.4svh),
+    134px
+  );
+
+  line-height: 0.98;
+
+  font-weight: 760;
+
+  letter-spacing: -0.072em;
+
+  word-spacing: 0.056em;
+}
+
+
+/* =========================================
+   EMPHASIZED HELLO TEXT
+========================================= */
+
+.coast-hero em {
+  position: relative;
+
+  color: var(--accent);
+
+  font:
+    italic
+    1.16em / 0.8
+    Georgia,
+    "Times New Roman",
+    serif;
+
+  letter-spacing: -0.075em;
+}
+
+
+/* Hand-drawn underline */
+
+.coast-hero em svg {
+  position: absolute;
+
+  width: 108%;
+
+  left: -2%;
+
+  bottom: 0;
+}
+
+
+/* =========================================
+   LANDING PAGE DESCRIPTION
+========================================= */
+
+.coast-hero p {
+  margin: 34px auto 28px;
+
+  max-width: 38ch;
+
+  text-wrap: balance;
+
+  font-size: clamp(
+    17px,
+    1.4vw,
+    21px
+  );
+
+  line-height: 1.5;
+
+  color: var(--soft);
+}
+
+
+/* =========================================
+   LANDING PAGE ACTION BUTTONS
+========================================= */
+
+.coast-actions {
+  justify-content: center;
+
+  flex-wrap: wrap;
+
+  gap: 14px;
+}
+
+.coast-actions a {
+  height: 56px;
+
+  padding: 0 26px;
+}
+
+
+/* Primary action button */
+
+.coast-actions a:first-child,
+.coast .submit-button {
+  background: var(--action);
+
+  color: var(--on-action);
+
+  border: none;
+
+  box-shadow:
+    0 7px 18px #14398424;
+}
+
+
+/* =========================================
+   SIGNUP AND LOGIN CARD
+========================================= */
+
+.coast-card {
+  width: min(454px, 92%);
+
+  margin: auto;
+
+  padding: clamp(
+    24px,
+    3vw,
+    38px
+  );
+
+  background: var(--card);
+
+  border: 1px solid #ffffff4a;
+
+  border-radius: 30px;
+
+  box-shadow:
+    0 22px 65px #102d601e;
+
+  backdrop-filter: blur(18px);
+}
+
+.coast[data-home="false"] {
+  padding-bottom: clamp(
+    30px,
+    9vh,
+    96px
   );
 }
 
 
 /* =========================================
-   FORM CONTENT
+   FORM HEADINGS
 ========================================= */
 
-.auth-content {
-  margin-block: auto;
-
-  padding-block: clamp(26px, 4vh, 64px);
+.coast .form-heading {
+  margin-bottom: 24px;
 }
 
-.form-heading {
-  margin-bottom: clamp(22px, 3.2vh, 34px);
-}
+.coast .form-heading :is(h1, h2) {
+  font-size: clamp(
+    28px,
+    3vw,
+    36px
+  );
 
-.form-heading h2 {
-  font-size: clamp(2rem, 3.1vw, 2.75rem);
+  line-height: 1.1;
 
   letter-spacing: -0.055em;
-
-  line-height: 1.12;
-  font-weight: 700;
-
-  text-wrap: balance;
 }
 
-.form-heading p,
-.switch-page {
-  font-size: 1rem;
+.coast .form-heading p,
+.coast .switch-page {
+  color: var(--soft);
 
-  line-height: 1.5;
+  font-size: 15px;
 
-  color: var(--muted);
-}
-
-.form-heading p {
   margin-top: 8px;
+
+  line-height: 1.45;
 }
 
 
@@ -214,23 +494,63 @@
    FORM STRUCTURE
 ========================================= */
 
-.auth-form form {
+.coast-card form,
+.coast .form-group {
   display: grid;
 
-  gap: clamp(14px, 2.1vh, 22px);
+  grid-template-columns:
+    minmax(0, 1fr);
 }
 
-.form-group {
-  display: grid;
-
-  gap: 7px;
+.coast-card form {
+  gap: 15px;
 }
 
-.form-group label {
-  font-size: 0.925rem;
-  font-weight: 600;
+.coast .form-group {
+  gap: 6px;
+}
 
-  letter-spacing: -0.012em;
+
+/* =========================================
+   INPUT LABELS
+========================================= */
+
+.coast .form-group label {
+  font-size: 14px;
+
+  font-weight: 650;
+}
+
+
+/* =========================================
+   INPUT CONTAINER
+========================================= */
+
+.coast .input-wrapper {
+  background: var(--field);
+
+  border: 1px solid var(--line);
+
+  border-radius: 14px;
+
+  padding: 0 14px;
+
+  min-height: 50px;
+}
+
+
+/* Input focus */
+
+.coast .input-wrapper:focus-within {
+  border-color: var(--accent);
+
+  box-shadow:
+    0 0 0 3px
+    color-mix(
+      in srgb,
+      var(--accent) 15%,
+      transparent
+    );
 }
 
 
@@ -238,201 +558,160 @@
    INPUT FIELDS
 ========================================= */
 
-.input-wrapper {
-  gap: 12px;
+.coast input {
+  flex: 1;
 
-  min-height: clamp(48px, 6vh, 54px);
-
-  padding: 0 15px;
-
-  background: var(--field);
-
-  border: 1px solid var(--line);
-  border-radius: 12px;
-
-  transition:
-    border-color 150ms ease,
-    box-shadow 150ms ease;
-}
-
-.input-wrapper:hover {
-  border-color: var(--icon);
-}
-
-.input-wrapper:focus-within {
-  border-color: var(--focus);
-
-  box-shadow:
-    0 0 0 3px
-    color-mix(
-      in srgb,
-      var(--focus) 15%,
-      transparent
-    );
-}
-
-.input-wrapper:focus-within .input-icon {
-  color: var(--action);
-}
-
-.input-wrapper input {
   min-width: 0;
+
   width: 100%;
 
-  padding-block: 12px;
-
-  font-size: 1rem;
+  text-overflow: ellipsis;
 
   color: var(--ink);
+
   background: transparent;
 
   border: 0;
+
   outline: none;
+
+  font: inherit;
+
+  font-size: 16px;
+
+  padding-block: 12px;
 }
 
-.input-wrapper input::placeholder {
-  color: var(--placeholder);
-  opacity: 1;
+.coast input::placeholder {
+  color: var(--soft);
+
+  opacity: 0.8;
 }
 
 
 /* =========================================
-   PASSWORD VISIBILITY BUTTON
+   INPUT ICONS
 ========================================= */
 
-.password-toggle {
+.coast .input-icon,
+.coast .password-toggle {
+  display: grid;
+
+  place-items: center;
+
+  color: var(--soft);
+}
+
+
+/* =========================================
+   PASSWORD SHOW AND HIDE BUTTON
+========================================= */
+
+.coast .password-toggle {
   width: 42px;
+
   height: 42px;
 
   margin-right: -10px;
-
-  border-radius: 9px;
-}
-
-.auth-form button:disabled,
-.auth-form input:disabled {
-  opacity: 0.65;
 }
 
 
 /* =========================================
-   CREATE ACCOUNT AND LOGIN BUTTON
+   SIGNUP AND LOGIN SUBMIT BUTTONS
 ========================================= */
 
-.submit-button {
+.coast .submit-button {
   justify-content: center;
 
-  gap: 10px;
+  min-height: 52px;
 
   margin-top: 5px;
 
-  min-height: 54px;
-
-  padding: 12px;
-
   font-weight: 700;
 
-  color: var(--button-text);
-
-  background: var(--action);
-
-  border-radius: 12px;
-
-  transition: background 150ms ease;
-}
-
-.submit-button:hover:not(:disabled) {
-  background: var(--hover);
+  border-radius: 15px;
 }
 
 
 /* =========================================
-   SIGNUP AND LOGIN NAVIGATION
+   SWITCH BETWEEN SIGNUP AND LOGIN
 ========================================= */
 
-.switch-page {
+.coast .switch-page {
   text-align: center;
 
-  margin-top: clamp(18px, 2.6vh, 28px);
+  margin-top: 21px;
 }
 
-.switch-page a {
-  font-weight: 700;
+.coast .switch-page a {
+  display: inline-block;
 
-  color: var(--action);
+  color: var(--accent);
 
-  text-underline-offset: 4px;
+  font-weight: 750;
 }
 
-.switch-page a:hover {
+.coast .switch-page a:hover {
   text-decoration: underline;
 }
 
 
 /* =========================================
-   DEMO NOTICE
+   DISABLED BUTTON
 ========================================= */
 
-.demo-notice {
-  justify-content: center;
+.coast button:disabled {
+  opacity: 0.65;
 
-  gap: 7px;
-
-  font-size: 0.8125rem;
-  line-height: 1.45;
-
-  color: var(--muted);
+  cursor: wait;
 }
 
 
 /* =========================================
-   INPUT VALIDATION
+   VALIDATION ERRORS
 ========================================= */
 
-.input-wrapper.input-error {
-  border-color: var(--danger);
+.coast .input-error {
+  border-color: var(--error);
 }
 
-.error-text,
-.feedback.failure {
-  color: var(--danger);
-}
+.coast .error-text,
+.coast .failure {
+  color: var(--error);
 
-.error-text {
-  font-size: 0.875rem;
-}
-
-.feedback.success {
-  color: var(--success);
+  font-size: 14px;
 }
 
 
 /* =========================================
-   SUCCESS AND ERROR MESSAGES
+   SUCCESS MESSAGE
 ========================================= */
 
-.feedback {
-  gap: 10px;
+.coast .success {
+  color: var(--ok);
+}
 
-  padding: 12px 14px;
 
+/* =========================================
+   API RESPONSE FEEDBACK
+========================================= */
+
+.coast .feedback {
   background: color-mix(
     in srgb,
     currentColor 8%,
     transparent
   );
 
-  border-radius: 10px;
+  padding: 12px;
 
-  font-size: 0.925rem;
-  line-height: 1.4;
+  border-radius: 12px;
 
   overflow-wrap: anywhere;
 }
 
-.feedback svg,
-.demo-notice svg {
-  flex-shrink: 0;
+.coast .feedback svg {
+  flex: none;
 }
 
 
@@ -440,107 +719,98 @@
    PASSWORD STRENGTH INDICATOR
 ========================================= */
 
-.strength-container {
-  gap: 12px;
-
-  margin-top: 8px;
-
-  color: var(--muted);
-}
-
-.strength-bars {
+.coast .strength-container,
+.coast .strength-bars {
   display: flex;
 
-  gap: 5px;
+  gap: 8px;
 
+  align-items: center;
+}
+
+.coast .strength-container {
+  margin-top: 8px;
+}
+
+.coast .strength-bars {
   flex: 1;
 }
 
-.strength-bars span {
+.coast .strength-bars span {
   flex: 1;
 
   height: 4px;
 
-  border-radius: 6px;
-
   background: var(--line);
+
+  border-radius: 4px;
 }
 
-.strength-bars .strength-1 {
-  background: var(--danger);
+
+/* Weak password */
+
+.coast .strength-bars .strength-1 {
+  background: var(--error);
 }
 
-.strength-bars .strength-2 {
-  background: #ce8629;
+
+/* Fair password */
+
+.coast .strength-bars .strength-2 {
+  background: #d98935;
 }
 
-.strength-bars .strength-3 {
-  background: #86a446;
+
+/* Good password */
+
+.coast .strength-bars .strength-3 {
+  background: #57ad92;
 }
 
-.strength-bars .strength-4 {
-  background: var(--success);
+
+/* Strong password */
+
+.coast .strength-bars .strength-4 {
+  background: var(--ok);
 }
 
 
 /* =========================================
-   LOADING ANIMATION
+   LOADING SPINNER
 ========================================= */
 
-@keyframes chirp-spin {
+.coast .spinner {
+  animation:
+    wait-spin
+    0.9s
+    linear
+    infinite;
+}
+
+@keyframes wait-spin {
   to {
-    transform: rotate(1turn);
+    transform: rotate(360deg);
   }
 }
 
-.spinner {
-  animation: chirp-spin 0.85s linear infinite;
-}
-
 
 /* =========================================
-   RIGHT LANDSCAPE IMAGE
+   BUTTON INTERACTIONS
 ========================================= */
 
-.chirp-landscape {
-  display: flex;
+@media (prefers-reduced-motion: no-preference) {
 
-  align-items: end;
+  .coast :is(button, a) {
+    transition:
+      transform 0.18s,
+      filter 0.18s;
+  }
 
-  padding: clamp(32px, 4vw, 82px);
+  .coast :is(button:enabled, a):hover {
+    transform: translateY(-2px);
 
-  background:
-    linear-gradient(
-      to top,
-      #041e17d9,
-      #041e1700 33%
-    ),
-    url("../assets/chirp-lake.webp")
-    center 43% / cover no-repeat;
-
-  border-radius: 24px;
-}
-
-
-/* =========================================
-   LANDSCAPE TYPOGRAPHY
-========================================= */
-
-.chirp-landscape p {
-  color: #fffbed;
-
-  font:
-    400
-    clamp(2.75rem, 4.35vw, 5.75rem)/1.04
-    Georgia,
-    "Times New Roman",
-    serif;
-
-  letter-spacing: -0.046em;
-}
-
-.chirp-landscape span {
-  color: #ffc464;
+    filter: brightness(1.07);
+  }
 }
 
 
@@ -548,166 +818,206 @@
    SMALL LAPTOP SCREENS
 ========================================= */
 
-@media (max-height: 805px) and (min-width: 861px) {
+@media (max-height: 800px) {
 
-  .auth-panel {
-    padding-block: 10px;
+  .coast[data-home="false"] {
+    padding-bottom: 20px;
   }
 
-  .auth-content {
-    padding-block: 20px;
+  .coast-card {
+    padding: 23px 30px;
   }
 
-  .form-heading h2 {
-    font-size: 2.25rem;
+  .coast-card form {
+    gap: 11px;
   }
 
-  .form-heading {
-    margin-bottom: 19px;
+  .coast .form-heading,
+  .coast .switch-page {
+    margin-block: 10px;
   }
 
-  .auth-form form {
-    gap: 13px;
-  }
-
-  .form-group {
-    gap: 5px;
-  }
-
-  .switch-page {
-    margin-top: 16px;
-  }
 }
 
 
 /* =========================================
-   MOBILE AND TABLET DESIGN
+   TABLET DESIGN
 ========================================= */
 
-@media (max-width: 860px) {
+@media (max-width: 950px) {
 
-  .auth-shell {
-    display: block;
+  .scenery span {
+    font-size: 13px;
 
-    position: relative;
-
-    padding: 0;
-
-    --banner: clamp(105px, 17svh, 165px);
+    padding: 10px 14px;
   }
 
-  .auth-panel {
-    width: min(100% - 44px, 448px);
-
-    padding:
-      0
-      0
-      max(20px, env(safe-area-inset-bottom));
-
-    min-height: 100svh;
+  .coast-hero {
+    padding-bottom: 38vw;
   }
 
-  .auth-header {
-    height: var(--banner);
-
-    align-items: flex-start;
-
-    padding-top: 18px;
-
-    position: relative;
-
-    z-index: 1;
-  }
-
-  .chirp-logo {
-    font-size: 1.625rem;
-
-    color: #103927;
-  }
-
-  .chirp-logo svg {
-    width: 36px;
-  }
-
-  .theme-switch {
-    background: var(--paper);
-
-    border: 0;
-  }
-
-  .theme-switch:hover {
-    background: var(--field);
-  }
-
-  .chirp-landscape {
-    position: absolute;
-
-    inset: 0 0 auto;
-
-    height: var(--banner);
-
-    padding: 0;
-
-    border-radius: 0;
-
-    background:
-      radial-gradient(
-        ellipse 225px 105px at 64px 12px,
-        #ffedcb 2%,
-        #ffedcbbf 41%,
-        transparent 83%
-      ),
-      url("../assets/chirp-lake.webp")
-      center
-      calc(34% - var(--banner) * 0.34)
-      / cover;
-  }
-
-  .chirp-landscape p {
-    display: none;
-  }
-
-  .auth-content {
-    padding-block: 28px;
-  }
-
-  .form-heading h2 {
-    font-size: clamp(1.8rem, 7.6vw, 2.25rem);
-  }
-
-  .form-heading {
-    margin-bottom: 20px;
-  }
-
-  .form-group {
-    gap: 5px;
-  }
-
-  .auth-form form {
-    gap: 14px;
-  }
-
-  .switch-page {
-    font-size: 0.9375rem;
-  }
-
-  .demo-notice {
-    align-items: flex-start;
-
-    text-wrap: balance;
-  }
-
-  .demo-notice svg {
-    margin-top: 2px;
-  }
 }
 
 
-@media (prefers-reduced-motion: reduce) {
+/* =========================================
+   MOBILE DESIGN
+========================================= */
 
-  .auth-shell * {
-    animation: none;
+@media (max-width: 700px) {
 
-    transition: none;
+  .coast-nav {
+    padding: 18px 4%;
+
+    gap: 7px;
   }
+
+  .coast-nav .wordmark {
+    font-size: 23px;
+
+    gap: 4px;
+  }
+
+  .wordmark svg {
+    width: 31px;
+  }
+
+  .coast-nav a:last-child {
+    font-size: 14px;
+
+    padding: 0 14px;
+
+    gap: 5px;
+  }
+
+
+  /* Mobile landing page */
+
+  .coast-hero {
+    padding:
+      36px
+      14px
+      50vw;
+  }
+
+  .coast-hero h1 {
+    font-size: clamp(
+      43px,
+      15.5vw,
+      80px
+    );
+  }
+
+  .coast-hero p {
+    font-size: 16px;
+
+    max-width: 32ch;
+
+    margin: 24px auto;
+  }
+
+
+  /* Mobile buttons */
+
+  .coast-actions {
+    gap: 8px;
+  }
+
+  .coast-actions a {
+    height: 50px;
+
+    padding: 0 15px;
+
+    gap: 6px;
+
+    font-size: 14px;
+  }
+
+
+  /* Mobile illustration */
+
+  .scenery {
+    inset-inline: -6%;
+
+    height: 70vw;
+  }
+
+  .scenery span {
+    font-size: 12px;
+
+    padding: 9px 12px;
+  }
+
+
+  /* Mobile authentication card */
+
+  .coast-card {
+    padding: 25px 20px;
+
+    border-radius: 23px;
+  }
+
+  .coast[data-home="false"] {
+    padding-bottom: 32vw;
+  }
+
+}
+
+
+/* =========================================
+   EXTRA SMALL MOBILE SCREENS
+========================================= */
+
+@media (max-width: 365px) {
+
+  .coast-actions a {
+    width: min(100%, 230px);
+  }
+
+  .coast-nav a:last-child {
+    padding-inline: 10px;
+  }
+
+  .coast-nav .wordmark {
+    font-size: 21px;
+  }
+
+  .coast-card {
+    padding-inline: 16px;
+  }
+
+  .coast input::placeholder,
+  .coast .switch-page {
+    font-size: 13px;
+  }
+
+  .coast .input-wrapper {
+    gap: 6px;
+
+    padding-inline: 10px;
+  }
+
+  .coast .form-heading :is(h1, h2) {
+    font-size: 25px;
+  }
+
+}
+
+
+/* =========================================
+   ULTRAWIDE SCREENS
+========================================= */
+
+@media (min-aspect-ratio: 19/10) {
+
+  .scenery {
+    mask-image: linear-gradient(
+      transparent,
+      black 24%
+    );
+  }
+
+  .scenery span {
+    bottom: 57%;
+  }
+
 }

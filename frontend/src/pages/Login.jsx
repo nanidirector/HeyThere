@@ -38,13 +38,13 @@ function Login() {
 
       <div className="form-heading">
 
-        <h2>Welcome back</h2>
+  <h2>Welcome back</h2>
 
-        <p>
-          Log in to continue your conversations.
-        </p>
+  <p>
+    Log in to continue your conversations.
+  </p>
 
-      </div>
+</div>
 
       <form
         onSubmit={handleSubmit}
