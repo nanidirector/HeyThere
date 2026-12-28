@@ -1,66 +1,37 @@
-import {
-  Fragment,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-
 import {
-  ArrowDown,
-  ArrowLeft,
-  Moon,
-  Search,
-  Send,
-  Smile,
-  Sun,
+  ArrowDown, ArrowLeft, Image as Landscape, ImageOff,
+  Moon, Search, Send, Smile, Sun,
 } from "lucide-react";
-
 import { makeChats } from "../data/demoChats";
-
 import "../styles/chat.css";
 
-
-// ========================================
-// TIME FORMATTER
-// ========================================
-
 const clock = new Intl.DateTimeFormat("en-IN", {
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
+  hour: "numeric", minute: "2-digit", hour12: true,
 });
-
-
-// ========================================
-// DATE FORMATTER
-// ========================================
 
 function day(at) {
   const date = new Date(at);
-
   return date.toDateString() === new Date().toDateString()
     ? "Today"
-    : date.toLocaleDateString("en-IN", {
-        dateStyle: "medium",
-      });
+    : date.toLocaleDateString("en-IN", { dateStyle: "medium" });
 }
 
-
-// ========================================
-// AVATAR COMPONENT
-// ========================================
+function readTheme() {
+  try {
+    return localStorage.getItem("chirp-theme") === "dark";
+  } catch {
+    return false;
+  }
+}
 
 function Avatar({ chat }) {
-  const initials = chat.name
-    .split(" ")
-    .map((word) => word[0])
-    .join("");
+  const initials = chat.name.split(" ").map(word => word[0]).join("");
 
   return (
     <span
-      className="ht-avatar"
+      className="hc-avatar"
       style={{ background: chat.color }}
       aria-hidden="true"
     >
@@ -69,127 +40,72 @@ function Avatar({ chat }) {
   );
 }
 
-
-// ========================================
-// MAIN CHAT COMPONENT
-// ========================================
-
 export default function Chat() {
-
-  // Store all conversations
   const [chats, setChats] = useState(makeChats);
-
-  // Currently selected conversation
-  const [activeId, setActiveId] = useState(
-    chats[0].id
-  );
-
-  // Store unsent messages separately
+  const [activeId, setActiveId] = useState(chats[0].id);
   const [drafts, setDrafts] = useState({});
-
-  // Search conversation
   const [query, setQuery] = useState("");
-
-  // Mobile conversation list
-  const [showList, setShowList] = useState(false);
-
-  // Scroll-to-bottom button
-  const [showJump, setShowJump] = useState(false);
-
-  // Emoji picker
-  const [emojis, setEmojis] = useState(false);
-
-  // Dark mode
-  const [dark, setDark] = useState(false);
-
-
-  // ========================================
-  // DOM REFERENCES
-  // ========================================
+  const [dark, setDark] = useState(readTheme);
+  const [art, setArt] = useState(true);
+  const [list, setList] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const [jump, setJump] = useState(false);
 
   const log = useRef(null);
-
   const input = useRef(null);
+  const pinned = useRef(true);
+  const sequence = useRef(0);
 
-  const atBottom = useRef(true);
-
-
-  // ========================================
-  // FIND ACTIVE CONVERSATION
-  // ========================================
-
-  const active = chats.find(
-    (chat) => chat.id === activeId
-  );
-
-
-  // ========================================
-  // GET CURRENT MESSAGE DRAFT
-  // ========================================
+  const active = chats.find(c => c.id === activeId);
 
   const draft = drafts[activeId] ?? "";
 
-
-  // ========================================
-  // SEARCH CONVERSATIONS
-  // ========================================
-
-  const visible = chats.filter((chat) =>
-    chat.name
-      .toLowerCase()
-      .includes(query.trim().toLowerCase())
+  const visible = chats.filter(c =>
+    c.name.toLowerCase().includes(query.trim().toLowerCase())
   );
 
+  // Change theme and remember the preference
+  function toggleTheme() {
+    setDark(!dark);
 
-  // ========================================
-  // UPDATE MESSAGE DRAFT
-  // ========================================
+    try {
+      localStorage.setItem(
+        "chirp-theme",
+        dark ? "light" : "dark"
+      );
+    } catch {
+      // The theme still works when storage is blocked.
+    }
+  }
 
-  function updateDraft(text) {
-    setDrafts((prev) => ({
+  // Maintain a separate draft for every conversation
+  function edit(text) {
+    setDrafts(prev => ({
       ...prev,
       [activeId]: text,
     }));
   }
 
-
-  // ========================================
-  // SCROLL TO LATEST MESSAGE
-  // ========================================
-
-  function jumpToEnd() {
+  // Scroll to the latest message
+  function toBottom() {
     const box = log.current;
 
     box.scrollTop = box.scrollHeight;
-
-    atBottom.current = true;
-
-    setShowJump(false);
+    pinned.current = true;
+    setJump(false);
   }
 
-
-  // ========================================
-  // AUTOMATIC SCROLLING
-  // ========================================
-
+  // Scroll when opening a chat or sending a message
   useLayoutEffect(() => {
-    jumpToEnd();
-  }, [
-    activeId,
-    active.messages.length,
-    showList,
-  ]);
+    toBottom();
+  }, [activeId, active.messages.length, list]);
 
-
-  // ========================================
-  // HANDLE WINDOW AND INPUT RESIZING
-  // ========================================
-
+  // Handle changes in available chat window height
   useLayoutEffect(() => {
     const box = log.current;
 
     const observer = new ResizeObserver(() => {
-      if (atBottom.current) {
+      if (pinned.current) {
         box.scrollTop = box.scrollHeight;
       }
     });
@@ -199,69 +115,42 @@ export default function Chat() {
     return () => observer.disconnect();
   }, []);
 
-
-  // ========================================
-  // SEND MESSAGE
-  // ========================================
-
+  // Send a new message
   function send(event) {
     event.preventDefault();
 
     const text = draft.trim();
 
-    // Prevent empty messages
     if (!text) return;
 
-    const at = Date.now();
-
-    // Create a new message
     const message = {
-      id: at,
-      at,
+      id: "local-" + ++sequence.current,
+      at: Date.now(),
       mine: true,
       text,
     };
 
-    // Update conversation messages
-    setChats((prev) => {
-      const chat = prev.find(
-        (item) => item.id === activeId
-      );
+    setChats(prev => {
+      const chat = prev.find(c => c.id === activeId);
 
       const updated = {
         ...chat,
-
-        messages: [
-          ...chat.messages,
-          message,
-        ],
+        messages: [...chat.messages, message],
       };
 
-      // Move the latest conversation to the top
       return [
         updated,
-
-        ...prev.filter(
-          (item) => item.id !== activeId
-        ),
+        ...prev.filter(c => c.id !== activeId),
       ];
     });
 
-    // Clear input
-    updateDraft("");
-
-    // Close emoji picker
-    setEmojis(false);
-
-    // Restore keyboard focus
+    edit("");
+    setPicker(false);
     input.current.focus();
   }
 
-
-  // ========================================
-  // KEYBOARD CONTROLS
-  // ========================================
-
+  // Enter sends a message
+  // Shift + Enter creates a new line
   function onKey(event) {
     if (
       event.key === "Enter" &&
@@ -269,39 +158,35 @@ export default function Chat() {
       !event.nativeEvent.isComposing
     ) {
       event.preventDefault();
-
       event.currentTarget.form.requestSubmit();
     }
   }
 
-
-  // ========================================
-  // CHAT INTERFACE
-  // ========================================
-
   return (
     <main
-      className="ht-chat"
-      data-list={showList}
+      className="hc"
       data-dark={dark}
+      data-list={list}
+      onKeyDown={e => {
+        if (e.key === "Escape") setPicker(false);
+      }}
     >
-
-      {/* ==================================
+      {/* =====================================
           LEFT SIDEBAR
-      ================================== */}
+      ====================================== */}
 
-      <aside className="ht-rail">
+      <aside className="hc-side">
 
-        {/* Brand logo */}
+        {/* HeyThere logo */}
 
         <Link
           to="/"
-          className="ht-wordmark"
+          className="hc-brand"
           aria-label="HeyThere home"
         >
           <svg
             viewBox="0 0 52 44"
-            width="36"
+            width="38"
             fill="currentColor"
             aria-hidden="true"
           >
@@ -309,32 +194,24 @@ export default function Chat() {
               cx="40"
               cy="9"
               r="6"
-              fill="#eb983d"
+              fill="#ff843c"
             />
 
             <path
-              d="M1 2C15 4 26 9 32 19C36 16
-              41 16 45 20L51 21L45 23C39 33
-              27 36 18 32L3 42L12 29L1 25L16
-              24C11 18 6 11 1 2Z"
+              d="M1 2C15 4 26 9 32 19C36 16 41 16 45 20L51 21L45 23C39 33 27 36 18 32L3 42L12 29L1 25L16 24C11 18 6 11 1 2Z"
             />
 
             <path
-              d="M12 0C22 2 30 6 34 14L31
-              16C26 9 19 4 12 0Z"
+              d="M12 0C22 2 30 6 34 14L31 16C26 9 19 4 12 0Z"
             />
           </svg>
 
           HeyThere
         </Link>
 
+        {/* Search conversations */}
 
-        {/* ==================================
-            SEARCH BOX
-        ================================== */}
-
-        <label className="ht-search">
-
+        <label className="hc-search">
           <Search size={18} />
 
           <input
@@ -342,24 +219,22 @@ export default function Chat() {
             placeholder="Find a conversation"
             aria-label="Find a conversation"
             value={query}
-            onChange={(event) =>
-              setQuery(event.target.value)
-            }
+            onChange={e => setQuery(e.target.value)}
           />
-
         </label>
 
+        {/* Conversations heading */}
 
-        {/* ==================================
-            CONVERSATION LIST
-        ================================== */}
+        <h2>
+          Chats<span>.</span>
+        </h2>
 
-        <h2>Chats</h2>
+        {/* Conversation list */}
 
         <nav aria-label="Conversations">
-
-          {visible.map((chat) => {
+          {visible.map(chat => {
             const last = chat.messages.at(-1);
+            const pending = drafts[chat.id]?.trim();
 
             return (
               <button
@@ -367,26 +242,20 @@ export default function Chat() {
                 aria-current={chat.id === activeId}
                 onClick={() => {
                   setActiveId(chat.id);
-
-                  setShowList(false);
-
-                  setEmojis(false);
+                  setList(false);
+                  setPicker(false);
                 }}
               >
-
                 <Avatar chat={chat} />
 
-                <span className="ht-summary">
-
-                  <strong>
-                    {chat.name}
-                  </strong>
+                <span className="hc-preview">
+                  <strong>{chat.name}</strong>
 
                   <small>
-                    {last.mine && "You: "}
-                    {last.text}
+                    {pending
+                      ? "Draft: " + pending
+                      : (last.mine ? "You: " : "") + last.text}
                   </small>
-
                 </span>
 
                 <time>
@@ -394,7 +263,6 @@ export default function Chat() {
                     ? clock.format(last.at)
                     : day(last.at)}
                 </time>
-
               </button>
             );
           })}
@@ -402,274 +270,225 @@ export default function Chat() {
           {!visible.length && (
             <p>No matching conversations.</p>
           )}
-
         </nav>
-
-
-        {/* Sidebar footer */}
 
         <footer>
           Local demo · Messages reset on refresh
         </footer>
-
       </aside>
 
-
-      {/* ==================================
+      {/* =====================================
           RIGHT CHAT WINDOW
-      ================================== */}
+      ====================================== */}
 
       <section
-        className="ht-room"
+        className="hc-room"
+        data-art={art}
         aria-label={active.name}
       >
-
-        {/* ==================================
-            CHAT HEADER
-        ================================== */}
+        {/* Chat header */}
 
         <header>
 
           {/* Mobile back button */}
 
           <button
-            className="ht-back"
+            className="hc-back"
             aria-label="All chats"
-            onClick={() => setShowList(true)}
+            onClick={() => {
+              setList(true);
+              setPicker(false);
+            }}
           >
             <ArrowLeft size={21} />
           </button>
 
-
-          {/* Selected contact avatar */}
-
           <Avatar chat={active} />
 
-
-          {/* Contact name */}
-
-          <div>
-
-            <h1>
-              {active.name}
-            </h1>
+          <div className="hc-title">
+            <h1>{active.name}</h1>
 
             <small>
-              Demo conversation
+              {active.messages.length}{" "}
+              {active.messages.length === 1
+                ? "message"
+                : "messages"}
             </small>
-
           </div>
 
-
-          {/* Theme toggle */}
+          {/* Wallpaper visibility button */}
 
           <button
-            className="ht-theme"
-            aria-label="Dark mode"
-            aria-pressed={dark}
-            onClick={() => setDark(!dark)}
+            aria-label="Chat wallpaper"
+            aria-pressed={art}
+            title={art ? "Hide wallpaper" : "Show wallpaper"}
+            onClick={() => setArt(!art)}
           >
-            {dark ? (
-              <Sun size={20} />
-            ) : (
-              <Moon size={20} />
-            )}
+            {art
+              ? <ImageOff size={19} />
+              : <Landscape size={19} />}
           </button>
 
+          {/* Theme button */}
+
+          <button
+            aria-label={dark ? "Switch to day" : "Switch to night"}
+            onClick={toggleTheme}
+          >
+            {dark
+              ? <Sun size={20} />
+              : <Moon size={20} />}
+          </button>
         </header>
 
-
-        {/* ==================================
+        {/* =====================================
             MESSAGE HISTORY
-        ================================== */}
+        ====================================== */}
 
-        <div className="ht-history">
-
+        <div className="hc-history">
           <div
-            className="ht-log"
-            ref={log}
+            className="hc-log"
             role="log"
             aria-label="Messages"
             tabIndex={0}
-            onScroll={(event) => {
-              const box = event.currentTarget;
+            ref={log}
+            onScroll={e => {
+              const box = e.currentTarget;
 
-              const distance =
+              const gap =
                 box.scrollHeight -
                 box.scrollTop -
                 box.clientHeight;
 
-              atBottom.current = distance < 12;
+              pinned.current = gap < 12;
 
-              setShowJump(distance > 80);
+              setJump(gap > 80);
             }}
           >
-
-            {active.messages.map((message, index) => (
-              <Fragment key={message.id}>
+            {active.messages.map((m, i) => (
+              <Fragment key={m.id}>
 
                 {/* Date separator */}
 
-                {(
-                  !index ||
-                  day(message.at) !==
-                    day(active.messages[index - 1].at)
-                ) && (
-                  <div className="ht-day">
-                    {day(message.at)}
+                {(!i ||
+                  day(m.at) !==
+                    day(active.messages[i - 1].at)) && (
+                  <div className="hc-day">
+                    {day(m.at)}
                   </div>
                 )}
-
 
                 {/* Message bubble */}
 
                 <div
-                  className="ht-bubble"
-                  data-mine={message.mine}
+                  className="hc-msg"
+                  data-mine={m.mine}
                 >
-
-                  {/* Screen reader sender name */}
-
-                  <span className="ht-sr">
-                    {message.mine ? "You" : active.name}:{" "}
+                  <span className="hc-sr">
+                    {m.mine ? "You" : active.name}:{" "}
                   </span>
 
+                  {/* Shared image */}
 
-                  {/* Image message */}
-
-                  {message.image && (
+                  {m.image && (
                     <img
-                      src={message.image}
-                      alt="A mountain lake at sunset"
+                      src={m.image}
+                      alt="Shared landscape"
                     />
                   )}
 
-
                   {/* Message text */}
 
-                  {message.text}
-
+                  {m.text}
 
                   {/* Timestamp */}
 
                   <time
-                    dateTime={
-                      new Date(message.at).toISOString()
-                    }
+                    dateTime={new Date(m.at).toISOString()}
                   >
-                    {clock.format(message.at)}
+                    {clock.format(m.at)}
                   </time>
-
                 </div>
-
               </Fragment>
             ))}
-
           </div>
 
+          {/* Scroll to latest message */}
 
-          {/* ==================================
-              SCROLL DOWN BUTTON
-          ================================== */}
-
-          {showJump && (
+          {jump && (
             <button
-              className="ht-jump"
-              onClick={jumpToEnd}
+              className="hc-jump"
               aria-label="Jump to latest message"
+              onClick={toBottom}
             >
               <ArrowDown size={20} />
             </button>
           )}
-
         </div>
 
-
-        {/* ==================================
-            MESSAGE INPUT AREA
-        ================================== */}
+        {/* =====================================
+            MESSAGE INPUT BOX
+        ====================================== */}
 
         <form
-          className="ht-compose"
+          className="hc-compose"
           onSubmit={send}
         >
-
           {/* Emoji picker */}
 
-          {emojis && (
-            <div className="ht-emojis">
-
-              {[
-                "😄",
-                "❤️",
-                "😂",
-                "👍",
-                "🙌",
-                "☕",
-              ].map((icon) => (
-
+          {picker && (
+            <div className="hc-emojis">
+              {["😄", "❤️", "😂", "👍", "🙌", "☕"].map(icon => (
                 <button
-                  key={icon}
                   type="button"
+                  key={icon}
                   onClick={() => {
-                    updateDraft(draft + icon);
-
-                    setEmojis(false);
-
+                    edit(draft + icon);
+                    setPicker(false);
                     input.current.focus();
                   }}
                 >
                   {icon}
                 </button>
-
               ))}
-
             </div>
           )}
 
-
-          {/* Emoji toggle button */}
+          {/* Emoji button */}
 
           <button
             type="button"
             aria-label="Emoji"
-            aria-expanded={emojis}
-            onClick={() => setEmojis(!emojis)}
+            aria-expanded={picker}
+            onClick={() => setPicker(!picker)}
           >
             <Smile size={22} />
           </button>
 
-
           {/* Message textarea */}
 
           <textarea
-            rows={1}
             ref={input}
-            value={draft}
-            placeholder="Write a message…"
+            rows={1}
             aria-label="Message"
-            onChange={(event) =>
-              updateDraft(event.target.value)
-            }
+            placeholder="Write a message…"
+            value={draft}
+            onChange={e => edit(e.target.value)}
             onKeyDown={onKey}
           />
 
-
-          {/* Send message button */}
+          {/* Send button */}
 
           <button
             type="submit"
-            className="ht-send"
+            className="hc-send"
             aria-label="Send message"
             disabled={!draft.trim()}
           >
-            <Send size={20} />
+            <Send size={19} />
           </button>
-
         </form>
-
       </section>
-
     </main>
   );
 }
