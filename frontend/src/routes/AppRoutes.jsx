@@ -1,29 +1,49 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
 
 import AuthLayout from "../layouts/AuthLayout";
+
+import Landing from "../pages/landing";
 import Signup from "../pages/Signup";
 import Login from "../pages/Login";
+import Chat from "../pages/Chat";
 
-function AppRoutes() {
+export default function AppRoutes() {
   return (
     <Routes>
+
+      <Route
+        path="/chat"
+        element={<Chat />}
+      />
+
       <Route element={<AuthLayout />}>
+
         <Route
-          path="/"
-          element={<Navigate to="/signup" replace />}
+          index
+          element={<Landing />}
         />
 
-        <Route path="/signup" element={<Signup />} />
+        <Route
+          path="signup"
+          element={<Signup />}
+        />
 
-        <Route path="/login" element={<Login />} />
+        <Route
+          path="login"
+          element={<Login />}
+        />
+
       </Route>
 
       <Route
         path="*"
-        element={<Navigate to="/signup" replace />}
+        element={<Navigate to="/" replace />}
       />
+
     </Routes>
   );
 }
-
-export default AppRoutes;

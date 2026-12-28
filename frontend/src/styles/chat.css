@@ -1,0 +1,726 @@
+/* =========================================
+   HEYTHERE — CHAT WINDOW
+========================================= */
+
+
+/* =========================================
+   LANDING PAGE PREVIEW LINK
+========================================= */
+
+.ht-preview {
+  display: inline-block;
+  margin-top: 24px;
+
+  color: var(--action);
+
+  font-weight: 600;
+}
+
+.ht-preview:hover {
+  text-decoration: underline;
+}
+
+
+/* =========================================
+   MAIN CHAT LAYOUT
+========================================= */
+
+.ht-chat {
+  --paper: #fffefa;
+  --canvas: #f6f4ec;
+  --ink: #18342d;
+  --muted: #65716c;
+  --line: #dfdfd5;
+  --dot: #193e3112;
+  --mine: #155c48;
+
+  display: grid;
+
+  grid-template-columns:
+    clamp(320px, 28vw, 390px)
+    minmax(0, 1fr);
+
+  height: 100vh;
+  height: 100dvh;
+
+  color: var(--ink);
+  background: var(--paper);
+}
+
+
+/* =========================================
+   DARK MODE
+========================================= */
+
+.ht-chat[data-dark="true"] {
+  --paper: #1b342d;
+  --canvas: #10231f;
+  --ink: #fcf8eb;
+  --muted: #b0c4b9;
+  --line: #395149;
+  --dot: #ffffff0d;
+  --mine: #23694f;
+
+  color-scheme: dark;
+}
+
+
+/* =========================================
+   COMMON STYLES
+========================================= */
+
+.ht-chat * {
+  box-sizing: border-box;
+}
+
+.ht-chat :is(button, input, textarea) {
+  border: 0;
+  background: transparent;
+
+  font: inherit;
+  color: inherit;
+}
+
+.ht-chat button {
+  cursor: pointer;
+}
+
+.ht-chat :focus-visible {
+  outline: 2px solid #de963c;
+  outline-offset: -2px;
+}
+
+.ht-rail,
+.ht-room {
+  min-height: 0;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+}
+
+
+/* =========================================
+   LEFT SIDEBAR
+========================================= */
+
+.ht-rail {
+  background: #113e33;
+
+  color: #fffaf0;
+
+  padding: 0 14px;
+}
+
+
+/* =========================================
+   BRAND LOGO
+========================================= */
+
+.ht-wordmark {
+  display: flex;
+  align-items: center;
+
+  gap: 9px;
+
+  color: inherit;
+  text-decoration: none;
+
+  font-size: 27px;
+  font-weight: 800;
+
+  letter-spacing: -1.5px;
+
+  margin: 23px 12px;
+}
+
+
+/* =========================================
+   SEARCH BOX
+========================================= */
+
+.ht-search {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  background: #ffffff12;
+  color: #c1d8cd;
+
+  padding: 12px 15px;
+  margin: 0 7px;
+
+  border-radius: 13px;
+}
+
+.ht-search input {
+  width: 100%;
+  min-width: 0;
+
+  font-size: 14px;
+
+  color: white;
+}
+
+.ht-search input::placeholder {
+  color: #c1d8cd;
+}
+
+.ht-search:focus-within,
+.ht-compose:focus-within {
+  outline: 2px solid #bd853d;
+}
+
+.ht-chat :is(input, textarea):focus {
+  outline: none;
+}
+
+
+/* =========================================
+   CHAT LIST HEADING
+========================================= */
+
+.ht-rail h2 {
+  margin: 25px 12px 10px;
+
+  font-size: 21px;
+  letter-spacing: -0.6px;
+}
+
+
+/* =========================================
+   CONVERSATION LIST
+========================================= */
+
+.ht-rail nav {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.ht-rail nav p,
+.ht-rail footer {
+  padding: 19px 10px;
+
+  color: #b8cfc4;
+
+  font-size: 13px;
+}
+
+.ht-rail footer {
+  border-top: 1px solid #ffffff21;
+}
+
+
+/* =========================================
+   CONVERSATION BUTTONS
+========================================= */
+
+.ht-rail nav button,
+.ht-room header {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+
+  width: 100%;
+
+  text-align: left;
+}
+
+.ht-rail nav button {
+  padding: 16px 12px;
+
+  border-radius: 15px;
+}
+
+.ht-rail nav button:hover {
+  background: #ffffff0e;
+}
+
+.ht-rail nav button[aria-current="true"] {
+  background: #ffffff20;
+}
+
+
+/* =========================================
+   CONTACT AVATAR
+========================================= */
+
+.ht-avatar {
+  display: grid;
+  place-items: center;
+
+  flex: none;
+
+  width: 44px;
+  height: 44px;
+
+  border-radius: 50%;
+
+  font-size: 15px;
+  font-weight: 700;
+
+  color: #203e34;
+}
+
+
+/* =========================================
+   CONVERSATION PREVIEW
+========================================= */
+
+.ht-summary {
+  flex: 1;
+  min-width: 0;
+}
+
+.ht-summary :is(strong, small) {
+  display: block;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  white-space: nowrap;
+}
+
+.ht-summary small {
+  color: #c0d6cc;
+
+  font-size: 14px;
+
+  margin-top: 4px;
+}
+
+.ht-rail time {
+  align-self: flex-start;
+
+  margin-top: 3px;
+
+  color: #b9d2c6;
+
+  font-size: 12px;
+}
+
+
+/* =========================================
+   RIGHT CHAT WINDOW
+========================================= */
+
+.ht-room {
+  background: var(--canvas);
+}
+
+
+/* =========================================
+   CHAT HEADER
+========================================= */
+
+.ht-room header {
+  background: var(--paper);
+
+  padding: 18px 4%;
+
+  border-bottom: 1px solid var(--line);
+}
+
+.ht-room h1 {
+  font-size: 19px;
+
+  letter-spacing: -0.6px;
+
+  margin: 0;
+}
+
+.ht-room small,
+.ht-compose textarea::placeholder {
+  color: var(--muted);
+}
+
+
+/* =========================================
+   CHAT ICON BUTTONS
+========================================= */
+
+.ht-room button {
+  display: grid;
+  place-items: center;
+
+  flex: none;
+
+  width: 42px;
+  height: 42px;
+
+  border-radius: 50%;
+}
+
+.ht-room button:hover:enabled {
+  background: var(--dot);
+}
+
+
+/* =========================================
+   MOBILE BACK BUTTON
+========================================= */
+
+.ht-room .ht-back {
+  display: none;
+}
+
+
+/* =========================================
+   THEME BUTTON
+========================================= */
+
+.ht-theme {
+  margin-left: auto;
+}
+
+
+/* =========================================
+   MESSAGE HISTORY AREA
+========================================= */
+
+.ht-history {
+  flex: 1;
+  min-height: 0;
+
+  position: relative;
+
+  overflow: hidden;
+
+  background: radial-gradient(
+    var(--dot) 1px,
+    transparent 1px
+  ) 0 0 / 19px 19px;
+}
+
+
+/* =========================================
+   SCROLLABLE MESSAGE CONTAINER
+========================================= */
+
+.ht-log {
+  position: relative;
+
+  height: 100%;
+
+  overflow-y: auto;
+
+  overscroll-behavior: contain;
+
+  padding: 18px max(
+    5%,
+    (100% - 850px) / 2
+  );
+
+  scrollbar-width: thin;
+}
+
+
+/* =========================================
+   DATE SEPARATOR
+========================================= */
+
+.ht-day {
+  width: fit-content;
+
+  margin: 6px auto 18px;
+
+  padding: 5px 14px;
+
+  background: var(--paper);
+
+  color: var(--muted);
+
+  font-size: 12px;
+  font-weight: 600;
+
+  border-radius: 22px;
+}
+
+
+/* =========================================
+   RECEIVED MESSAGE BUBBLE
+========================================= */
+
+.ht-bubble {
+  position: relative;
+
+  display: flow-root;
+
+  width: fit-content;
+  max-width: 75%;
+
+  margin-bottom: 13px;
+
+  padding: 11px 15px;
+
+  background: var(--paper);
+
+  border-radius: 17px 17px 17px 4px;
+
+  box-shadow:
+    0 2px 5px #143e3010,
+    0 0 1px #0002;
+
+  line-height: 1.5;
+
+  white-space: pre-wrap;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   SENT MESSAGE BUBBLE
+========================================= */
+
+.ht-bubble[data-mine="true"] {
+  margin-left: auto;
+
+  background: var(--mine);
+
+  color: white;
+
+  border-radius: 17px 17px 4px 17px;
+}
+
+
+/* =========================================
+   IMAGE MESSAGE
+========================================= */
+
+.ht-bubble img {
+  display: block;
+
+  width: 320px;
+  max-width: 100%;
+
+  aspect-ratio: 2 / 1;
+
+  object-fit: cover;
+  object-position: 50% 55%;
+
+  border-radius: 11px;
+
+  margin: 1px 0 10px;
+}
+
+
+/* =========================================
+   MESSAGE TIMESTAMP
+========================================= */
+
+.ht-bubble time {
+  float: right;
+
+  margin: 8px 0 0 16px;
+
+  font-size: 11px;
+
+  opacity: 0.8;
+}
+
+
+/* =========================================
+   SCROLL TO BOTTOM BUTTON
+========================================= */
+
+.ht-room .ht-jump {
+  position: absolute;
+
+  right: 4%;
+  bottom: 12px;
+
+  box-shadow: 0 3px 15px #0002;
+
+  background: var(--paper);
+}
+
+.ht-room .ht-jump:hover:enabled {
+  background: var(--line);
+}
+
+
+/* =========================================
+   MESSAGE COMPOSER
+========================================= */
+
+.ht-compose {
+  display: flex;
+
+  align-items: flex-end;
+
+  gap: 9px;
+
+  position: relative;
+
+  margin:
+    9px
+    4%
+    max(19px, env(safe-area-inset-bottom));
+
+  padding: 9px;
+
+  background: var(--paper);
+
+  border-radius: 22px;
+
+  border: 1px solid var(--line);
+
+  box-shadow: 0 4px 15px #19251e06;
+}
+
+
+/* =========================================
+   MESSAGE INPUT
+========================================= */
+
+.ht-compose textarea {
+  resize: none;
+
+  flex: 1;
+
+  min-width: 0;
+
+  min-height: 42px;
+  max-height: 125px;
+
+  padding: 10px 0;
+
+  field-sizing: content;
+
+  line-height: 22px;
+
+  font-size: 16px;
+}
+
+
+/* =========================================
+   SEND BUTTON
+========================================= */
+
+.ht-compose .ht-send {
+  background: var(--mine);
+
+  color: white;
+}
+
+.ht-compose .ht-send:hover:enabled {
+  background: #0e4738;
+}
+
+.ht-compose .ht-send:disabled {
+  opacity: 0.55;
+
+  cursor: default;
+}
+
+
+/* =========================================
+   EMOJI PICKER
+========================================= */
+
+.ht-emojis {
+  position: absolute;
+
+  bottom: calc(100% + 8px);
+  left: 0;
+
+  display: flex;
+  flex-wrap: wrap;
+
+  background: var(--paper);
+
+  border-radius: 18px;
+
+  padding: 5px;
+
+  box-shadow: 0 4px 18px #0002;
+}
+
+.ht-emojis button {
+  font-size: 21px;
+}
+
+
+/* =========================================
+   SCREEN READER ACCESSIBILITY
+========================================= */
+
+.ht-sr {
+  position: absolute;
+
+  width: 1px;
+  height: 1px;
+
+  overflow: hidden;
+
+  clip-path: inset(50%);
+}
+
+
+/* =========================================
+   MOBILE RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 740px) {
+
+  .ht-chat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+
+  /* Show one section at a time */
+
+  .ht-chat[data-list="false"] .ht-rail,
+  .ht-chat[data-list="true"] .ht-room {
+    display: none;
+  }
+
+
+  /* Mobile navigation */
+
+  .ht-room .ht-back {
+    display: grid;
+  }
+
+
+  /* Mobile chat header */
+
+  .ht-room header {
+    padding: 10px;
+
+    gap: 7px;
+  }
+
+
+  /* Mobile message area */
+
+  .ht-log {
+    padding: 14px;
+  }
+
+
+  /* Mobile message bubbles */
+
+  .ht-bubble {
+    max-width: 88%;
+
+    font-size: 15px;
+  }
+
+
+  /* Mobile message composer */
+
+  .ht-compose {
+    margin:
+      5px
+      10px
+      max(10px, env(safe-area-inset-bottom));
+
+    gap: 4px;
+
+    padding: 6px;
+  }
+}
