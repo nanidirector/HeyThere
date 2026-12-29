@@ -1,69 +1,200 @@
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+} from "react";
+
 import { Link } from "react-router-dom";
 
 import {
-  ArrowRight,
-  MessagesSquare,
+  Heart,
+  MessageCircleMore,
+  Pause,
+  Play,
 } from "lucide-react";
 
+const BubbleHero = lazy(
+  () => import("../components/BubbleHero")
+);
+
+const chats = [
+  [
+    "Chai at six?",
+    "I’ll bring the biscuits.",
+  ],
+  [
+    "Reached home?",
+    "Just walked in!",
+  ],
+  [
+    "Beach tomorrow?",
+    "Meet you at sunrise.",
+  ],
+];
+
 export default function Landing() {
+  const [choice, setChoice] = useState(0);
+
+  const [typing, setTyping] = useState(false);
+
+  const [reduced, setReduced] = useState(false);
+
+  const [paused, setPaused] = useState(false);
+
+  const still = paused || reduced;
+
+  // Respect accessibility preferences
+
+  useEffect(() => {
+    const pref = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+
+    const update = () => {
+      setReduced(pref.matches);
+    };
+
+    update();
+
+    pref.addEventListener("change", update);
+
+    return () => {
+      pref.removeEventListener("change", update);
+    };
+  }, []);
+
+  // Interactive conversation preview
+
+  useEffect(() => {
+    if (!typing) return;
+
+    const timer = setTimeout(() => {
+      setTyping(false);
+    }, 850);
+
+    return () => clearTimeout(timer);
+  }, [choice, typing]);
+
   return (
-    <>
+    <div
+      className="ht"
+      data-still={still}
+    >
+      {/* HERO SECTION */}
 
-      {/* Main headline */}
+      <section className="ht-grid ht-hero">
+        <div className="ht-intro">
+          <h1>
+            Closer with
+            <br />
+            every <span>hello.</span>
+          </h1>
 
-      <h1>
-        Closer with
-        <br />
+          <p>
+            For the big news, the little updates,
+            and the “reached home?” texts in between.
+          </p>
 
-        every{" "}
+          <div className="ht-cta">
+  <Link to="/signup">
+    Create account
+  </Link>
 
-        <em>
-          hello.
+  <Link to="/login">
+    Open chats
+  </Link>
+</div>
+        </div>
 
-          <svg
-            viewBox="0 0 220 20"
+        {/* 3D HERO */}
+
+        <div className="ht-art">
+          <div
+            className="ht-orbit"
             aria-hidden="true"
           >
-            <path
-              d="M3 16 Q85 -3 217 9 Q96 5 3 19Z"
-              fill="currentColor"
-            />
-          </svg>
+            <Suspense fallback={null}>
+              <BubbleHero paused={still} />
+            </Suspense>
 
-        </em>
-      </h1>
+            {/* Fallback for devices without WebGL */}
 
+            <div className="ht-fallback">
+              <MessageCircleMore />
+              <Heart />
+            </div>
+          </div>
 
-      {/* Description */}
+          {!reduced && (
+            <button
+              type="button"
+              className="ht-pause"
+              onClick={() => setPaused(!paused)}
+              aria-label={
+                paused
+                  ? "Resume motion"
+                  : "Pause motion"
+              }
+            >
+              {paused ? (
+                <Play size={18} />
+              ) : (
+                <Pause size={18} />
+              )}
+            </button>
+          )}
+        </div>
+      </section>
 
-      <p>
-        For the big news, the little updates,
-        and the “reached home?” texts in between.
-      </p>
+      {/* INTERACTIVE PREVIEW */}
 
+      <section
+        className="ht-grid ht-demo"
+        aria-label="Sample conversation"
+      >
+        <div
+          className="ht-scene"
+          aria-live="polite"
+        >
+          <div key={choice}>
+            <p>
+              {chats[choice][0]}
+            </p>
 
-      {/* Action buttons */}
+            <p key={String(typing)}>
+              {typing
+                ? "Typing…"
+                : chats[choice][1]}
+            </p>
+          </div>
+        </div>
 
-      <div className="coast-actions">
+        <div className="ht-pick">
+          <h2>
+            Say it your way.
+          </h2>
 
-        <Link to="/signup">
+          <p>
+            Pick a message to try a sample
+            conversation.
+          </p>
 
-          Create account
-
-          <ArrowRight size={19} />
-
-        </Link>
-
-        <Link to="/chat">
-
-          <MessagesSquare size={19} />
-
-          Preview chat
-
-        </Link>
-
-      </div>
-
-    </>
+          {chats.map(([text], i) => (
+            <button
+              type="button"
+              key={text}
+              aria-pressed={choice === i}
+              onClick={() => {
+                setChoice(i);
+                setTyping(!still);
+              }}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }
