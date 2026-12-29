@@ -1,17 +1,14 @@
 {
-  "name": "backend",
+  "name": "heythere-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "HeyThere messaging application backend",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "argon2": "^0.45.3",
     "cookie-parser": "^1.4.7",
@@ -21,7 +18,8 @@
     "jsonwebtoken": "^9.0.3",
     "libphonenumber-js": "^1.13.19",
     "mysql2": "^3.27.0",
-    "sequelize": "^6.37.8"
+    "sequelize": "^6.37.8",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

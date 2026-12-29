@@ -1,109 +1,26 @@
-const { startSession } = require("../middleware/session");
+const authService = require(
+  "../services/authService"
+);
 
-const argon2 = require("argon2");
+const token = require("../utils/token");
 
-const { Validator } = require("sequelize");
+// Authentication cookie configuration
 
-const {
-  parsePhoneNumberFromString,
-} = require("libphonenumber-js");
+const cookie = {
+  httpOnly: true,
 
-const User = require("../models/User");
+  sameSite: "strict",
 
-// Password hashing configuration
+  secure:
+    process.env.NODE_ENV === "production",
 
-const options = {
-  type: argon2.argon2id,
-  memoryCost: 19456,
-  timeCost: 2,
-  parallelism: 1,
+  path: "/api",
 };
 
-// Remove unnecessary spaces
-
-function text(value) {
-  return typeof value === "string"
-    ? value.trim()
-    : "";
-}
-
-// Normalize phone number
-
-function normalizePhone(value) {
-  const raw = text(value);
-
-  if (!/^\+?[\d ()-]{6,32}$/.test(raw)) {
-    return "";
-  }
-
-  const phone = parsePhoneNumberFromString(raw, {
-    defaultCountry: "IN",
-    extract: false,
-  });
-
-  return phone?.isValid()
-    ? phone.number
-    : "";
-}
-
-// Validate password
-
-function validPassword(value) {
-  return (
-    typeof value === "string" &&
-    value.trim().length > 0 &&
-    value.length >= 8 &&
-    value.length <= 128
-  );
-}
-
-// =========================================
-// SIGNUP CONTROLLER
-// =========================================
-
 exports.signup = async (req, res) => {
-  const body = req.body || {};
-
-  const name = text(
-    body.name ?? body.fullName
+  await authService.signup(
+    req.validated
   );
-
-  const email = text(
-    body.email
-  ).toLowerCase();
-
-  const phone = normalizePhone(body.phone);
-
-  if (
-    name.length < 2 ||
-    name.length > 80 ||
-    !Validator.isEmail(email) ||
-    !phone ||
-    !validPassword(body.password)
-  ) {
-    return res.status(400).json({
-      success: false,
-
-      message:
-        "Check your name, email, phone and password (8–128 characters).",
-    });
-  }
-
-  // Hash password
-
-  const passwordHash = await argon2.hash(
-    body.password,
-    options
-  );
-
-  // Save user in MySQL
-
-  await User.create({
-    name,
-    email,
-    phone,
-    passwordHash,
-  });
 
   res.status(201).json({
     success: true,
@@ -113,72 +30,22 @@ exports.signup = async (req, res) => {
   });
 };
 
-// =========================================
-// LOGIN CONTROLLER
-// =========================================
-
 exports.login = async (req, res) => {
-  const body = req.body || {};
-
-  const id = text(
-    body.identifier ??
-      body.email ??
-      body.phone
+  const user = await authService.login(
+    req.validated
   );
 
-  const email = id.toLowerCase();
+  const accessToken = token.sign(user.id);
 
-  const phone = normalizePhone(id);
+  res.cookie(
+    "ht_session",
+    accessToken,
+    {
+      ...cookie,
 
-  if (
-    (!Validator.isEmail(email) && !phone) ||
-    !text(body.password) ||
-    body.password.length > 128
-  ) {
-    return res.status(400).json({
-      success: false,
-
-      message:
-        "Enter a valid email or phone number and your password.",
-    });
-  }
-
-  // Search for user
-
-  const user = await User.findOne({
-    where: phone
-      ? { phone }
-      : { email },
-  });
-
-  let matches = false;
-
-  // Verify password
-
-  if (user) {
-    matches = await argon2.verify(
-      user.passwordHash,
-      body.password
-    );
-  } else {
-    await argon2.hash(
-      body.password,
-      options
-    );
-  }
-
-  if (!matches) {
-    return res.status(401).json({
-      success: false,
-
-      message:
-        "Invalid email, phone number or password.",
-    });
-  }
-
-  // Create JWT session
-
-  startSession(res, user);
+      maxAge: 8 * 60 * 60 * 1000,
+    }
+  );
 
   res.status(200).json({
     success: true,
@@ -187,5 +54,18 @@ exports.login = async (req, res) => {
       "Login successful. Welcome, " +
       user.name +
       "!",
+  });
+};
+
+exports.logout = (req, res) => {
+  res.clearCookie(
+    "ht_session",
+    cookie
+  );
+
+  res.status(200).json({
+    success: true,
+
+    message: "Logged out.",
   });
 };

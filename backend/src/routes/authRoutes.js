@@ -1,17 +1,24 @@
-const express = require("express");
+const router = require("express").Router();
 
 const {
   rateLimit,
 } = require("express-rate-limit");
 
-const {
-  signup,
-  login,
-} = require("../controllers/authController");
+const validate = require(
+  "../middleware/validate"
+);
 
-const router = express.Router();
+const schema = require(
+  "../validators/authValidator"
+);
 
-const authLimiter = rateLimit({
+const controller = require(
+  "../controllers/authController"
+);
+
+// Limit repeated authentication requests
+
+const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
 
   limit: 30,
@@ -24,14 +31,40 @@ const authLimiter = rateLimit({
     success: false,
 
     message:
-      "Too many requests. Please try again later.",
+      "Too many attempts. Try again later.",
   },
 });
 
-router.use(authLimiter);
+// Signup
 
-router.post("/signup", signup);
+router.post(
+  "/signup",
 
-router.post("/login", login);
+  limiter,
+
+  validate(schema.signup),
+
+  controller.signup
+);
+
+// Login
+
+router.post(
+  "/login",
+
+  limiter,
+
+  validate(schema.login),
+
+  controller.login
+);
+
+// Logout
+
+router.post(
+  "/logout",
+
+  controller.logout
+);
 
 module.exports = router;

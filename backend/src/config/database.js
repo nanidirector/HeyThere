@@ -1,52 +1,46 @@
-const { Sequelize } = require("sequelize");
-
 require("dotenv").config({
   quiet: true,
 });
+
+const { Sequelize } = require("sequelize");
 
 const {
   DB_NAME,
   DB_USER,
   DB_PASSWORD,
-  DB_HOST,
   DB_PORT,
   NODE_ENV,
 } = process.env;
 
+const host = process.env.DB_HOST || "127.0.0.1";
+
 if (!DB_NAME || !DB_USER || !DB_PASSWORD) {
   throw new Error(
-    "Please configure DB_NAME, DB_USER and DB_PASSWORD in backend/.env"
+    "Check DB_NAME, DB_USER and DB_PASSWORD in backend/.env"
   );
 }
 
-const host = DB_HOST || "127.0.0.1";
-
-const isLocalDevelopment =
+const local =
   NODE_ENV === "development" &&
-  ["localhost", "127.0.0.1", "::1"].includes(host);
+  ["127.0.0.1", "localhost", "::1"].includes(host);
 
 const sequelize = new Sequelize(
   DB_NAME,
   DB_USER,
   DB_PASSWORD,
   {
+    dialect: "mysql",
+
     host: host,
 
     port: Number(DB_PORT || 3306),
 
-    dialect: "mysql",
-
     logging: false,
 
     dialectOptions: {
-      allowPublicKeyRetrieval: isLocalDevelopment,
-    },
-
-    pool: {
-      max: 10,
-      min: 0,
-      acquire: 30000,
-      idle: 10000,
+      allowPublicKeyRetrieval: local,
+      supportBigNumbers: true,
+      bigNumberStrings: true,
     },
   }
 );

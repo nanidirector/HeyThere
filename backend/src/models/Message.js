@@ -1,91 +1,52 @@
-const { DataTypes } = require("sequelize");
+const {
+  Model,
+  DataTypes,
+} = require("sequelize");
 
-const sequelize = require("../config/database");
+class Message extends Model {
+  static setup(sequelize, userIdType) {
+    this.init(
+      {
+        id: {
+          type: DataTypes.INTEGER,
+          primaryKey: true,
+          autoIncrement: true,
+        },
 
-const User = require("./User");
+        senderId: {
+          type: userIdType,
+          allowNull: false,
+          unique: "sender_request",
+        },
 
-// Get the datatype of the User primary key
+        recipientId: {
+          type: userIdType,
+          allowNull: false,
+        },
 
-const userIdType = User.getAttributes().id.type;
+        text: {
+          type: DataTypes.TEXT,
+          allowNull: false,
+        },
 
-// Define Message model
+        clientId: {
+          type: DataTypes.UUID,
+          allowNull: false,
+          unique: "sender_request",
+        },
+      },
 
-const Message = sequelize.define(
-  "Message",
-  {
-    id: {
-      type: DataTypes.INTEGER,
-      autoIncrement: true,
-      primaryKey: true,
-      allowNull: false,
-    },
+      {
+        sequelize,
 
-    senderId: {
-      type: userIdType,
-      allowNull: false,
-      unique: "sender_request",
-    },
+        tableName: "messages",
 
-    recipientId: {
-      type: userIdType,
-      allowNull: false,
-    },
+        charset: "utf8mb4",
 
-    text: {
-      type: DataTypes.TEXT,
-      allowNull: false,
-    },
-
-    clientId: {
-      type: DataTypes.UUID,
-      allowNull: false,
-      unique: "sender_request",
-    },
-  },
-
-  {
-    tableName: "messages",
-
-    timestamps: true,
-
-    updatedAt: false,
-
-    charset: "utf8mb4",
-
-    collate: "utf8mb4_unicode_ci",
+        updatedAt: false,
+      }
+    );
   }
-);
-
-Message.belongsTo(User, {
-  as: "sender",
-
-  foreignKey: "senderId",
-
-  onDelete: "RESTRICT",
-
-  onUpdate: "CASCADE",
-});
-
-Message.belongsTo(User, {
-  as: "recipient",
-
-  foreignKey: "recipientId",
-
-  onDelete: "RESTRICT",
-
-  onUpdate: "CASCADE",
-});
-
-User.hasMany(Message, {
-  as: "sentMessages",
-
-  foreignKey: "senderId",
-});
-
-User.hasMany(Message, {
-  as: "receivedMessages",
-
-  foreignKey: "recipientId",
-});
+}
 
 module.exports = Message;

@@ -1,79 +1,75 @@
-require("dotenv").config({
-  quiet: true,
-});
+const db = require(
+  "./config/database"
+);
+
+const initModels = require(
+  "./models/associations"
+);
 
 const app = require("./app");
 
-const sequelize = require("./config/database");
+const port = Number(
+  process.env.PORT || 5000
+);
 
-const User = require("./models/User");
+// ========================================
+// START SERVER
+// ========================================
 
-const Message = require("./models/Message");
+async function start() {
+  // Check MySQL connection
 
-const PORT = Number(process.env.PORT || 5000);
+  await db.authenticate();
 
-async function startServer() {
-  try {
-    await sequelize.authenticate();
+  console.log(
+    "MySQL connected."
+  );
 
-    console.log(
-      "MySQL database connected successfully"
-    );
+  // Initialize models and relationships
 
-    await User.sync();
+  await initModels();
 
-    console.log(
-      "Users table synchronized successfully"
-    );
+  // Start Express server
 
-    await Message.sync();
+  const server = app.listen(
+    port,
 
-    console.log(
-      "Messages table synchronized successfully"
-    );
+    "127.0.0.1",
 
-    const server = app.listen(
-      PORT,
-      "127.0.0.1",
-      () => {
-        console.log(
-          "Server running on http://127.0.0.1:" +
-            PORT
-        );
-      }
-    );
-
-    server.on("error", (error) => {
-      console.error(
-        "Server error:",
-        error.message
+    () => {
+      console.log(
+        "HeyThere running at http://127.0.0.1:" +
+          port
       );
+    }
+  );
 
-      process.exit(1);
-    });
-  } catch (error) {
-    console.error(
-      "Database startup failed"
-    );
+  server.on(
+    "error",
 
-    console.error(
-      "Error name:",
-      error.name
-    );
-
-    console.error(
-      "Error code:",
-      error.original?.code || error.code
-    );
-
-    console.error(
-      "Error message:",
-      error.original?.sqlMessage ||
-        error.message
-    );
-
-    process.exit(1);
-  }
+    fail
+  );
 }
 
-startServer();
+// ========================================
+// HANDLE STARTUP ERRORS
+// ========================================
+
+function fail(err) {
+  console.error(
+    "Startup failed:",
+
+    err.original?.code ||
+      err.code ||
+      err.name
+  );
+
+  console.error(
+    err.original?.sqlMessage ||
+      err.message
+  );
+
+  process.exit(1);
+}
+
+start().catch(fail);

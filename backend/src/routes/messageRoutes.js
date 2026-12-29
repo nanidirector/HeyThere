@@ -1,24 +1,41 @@
 const router = require("express").Router();
 
-const {
-  requireUser,
-} = require("../middleware/session");
+const requireUser = require(
+  "../middleware/authMiddleware"
+);
 
-const {
-  inbox,
-  send,
-} = require("../controllers/messageController");
+const validate = require(
+  "../middleware/validate"
+);
 
-// Authenticate the user before processing requests
+const schema = require(
+  "../validators/messageValidator"
+);
+
+const controller = require(
+  "../controllers/messageController"
+);
+
+// Protect all message routes
 
 router.use(requireUser);
 
-// Get previous messages
+// Fetch conversations
 
-router.get("/", inbox);
+router.get(
+  "/",
 
-// Store a new message
+  controller.inbox
+);
 
-router.post("/", send);
+// Send a message
+
+router.post(
+  "/",
+
+  validate(schema.send),
+
+  controller.send
+);
 
 module.exports = router;

@@ -1,65 +1,52 @@
-const { DataTypes } = require("sequelize");
+const {
+  Model,
+  DataTypes,
+} = require("sequelize");
 
-const sequelize = require("../config/database");
+class User extends Model {
+  static setup(sequelize, idType) {
+    this.init(
+      {
+        id: {
+          type: idType,
+          primaryKey: true,
+          autoIncrement: true,
+        },
 
-const User = sequelize.define(
-  "User",
-  {
-    id: {
-      type: DataTypes.INTEGER.UNSIGNED,
+        name: {
+          type: DataTypes.STRING(80),
+          allowNull: false,
+        },
 
-      primaryKey: true,
+        email: {
+          type: DataTypes.STRING(254),
+          allowNull: false,
+          unique: true,
+        },
 
-      autoIncrement: true,
-    },
+        phone: {
+          type: DataTypes.STRING(16),
+          allowNull: false,
+          unique: true,
+        },
 
-    name: {
-      type: DataTypes.STRING(80),
-
-      allowNull: false,
-
-      validate: {
-        notEmpty: true,
-
-        len: [2, 80],
+        passwordHash: {
+          type: DataTypes.STRING(255),
+          allowNull: false,
+        },
       },
-    },
 
-    email: {
-      type: DataTypes.STRING(254),
+      {
+        sequelize,
 
-      allowNull: false,
+        tableName: "users",
 
-      unique: true,
+        charset: "utf8mb4",
 
-      validate: {
-        isEmail: true,
-      },
-    },
-
-    phone: {
-      type: DataTypes.STRING(16),
-
-      allowNull: false,
-
-      unique: true,
-    },
-
-    passwordHash: {
-      type: DataTypes.STRING(255),
-
-      allowNull: false,
-    },
-  },
-  {
-    tableName: "users",
-
-    timestamps: true,
-
-    charset: "utf8mb4",
-
-    collate: "utf8mb4_bin",
+        collate: "utf8mb4_bin",
+      }
+    );
   }
-);
+}
 
 module.exports = User;
