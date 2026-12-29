@@ -1,6 +1,5 @@
 import {
   Fragment,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -20,17 +19,14 @@ import {
   Sun,
 } from "lucide-react";
 
+import useLiveInbox from "../hooks/useLiveInbox";
+
 import {
-  loadInbox,
   saveMessage,
   logout,
 } from "../services/messageService";
 
 import "../styles/chat.css";
-
-// ======================================
-// DATE AND TIME
-// ======================================
 
 const clock = new Intl.DateTimeFormat("en-IN", {
   hour: "numeric",
@@ -49,10 +45,6 @@ function day(at) {
       });
 }
 
-// ======================================
-// READ SAVED THEME
-// ======================================
-
 function readTheme() {
   try {
     return (
@@ -62,10 +54,6 @@ function readTheme() {
     return false;
   }
 }
-
-// ======================================
-// AVATAR COMPONENT
-// ======================================
 
 function Avatar({ chat }) {
   const initials = chat.name
@@ -95,34 +83,19 @@ function Avatar({ chat }) {
   );
 }
 
-// ======================================
-// FETCH CHAT DATA
-// ======================================
-
 export default function Chat() {
-  const [inbox, setInbox] = useState(null);
+  const {
+    inbox,
+    status,
+    error,
+    addChat,
+  } = useLiveInbox();
 
-  const [error, setError] = useState("");
+  const [logoutError, setLogoutError] =
+    useState("");
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    loadInbox(controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setInbox(data);
-        }
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setError(err.message);
-        }
-      });
-
-    return () => controller.abort();
-  }, []);
-
-  if (!inbox || !inbox.chats.length) {
+  // Loading, error and empty inbox screen.
+  if (!inbox?.chats.length) {
     return (
       <main
         className="hc hc-status"
@@ -132,27 +105,18 @@ export default function Chat() {
           <h1>HeyThere</h1>
 
           <p role="status">
-            {error ||
+            {logoutError ||
+              error ||
               (inbox
-                ? "No other accounts yet. Register a second user in a private window, then reload."
+                ? "No other accounts yet. Register another user in a private window."
                 : "Loading conversations…")}
           </p>
-
-          {(error || inbox) && (
-            <button
-              onClick={() =>
-                window.location.reload()
-              }
-            >
-              Reload
-            </button>
-          )}
 
           {inbox && (
             <button
               onClick={() =>
                 logout().catch((err) =>
-                  setError(err.message)
+                  setLogoutError(err.message)
                 )
               }
             >
@@ -167,21 +131,22 @@ export default function Chat() {
   return (
     <ChatWindow
       me={inbox.me}
-      initialChats={inbox.chats}
+      chats={inbox.chats}
+      status={status}
+      addChat={addChat}
     />
   );
 }
 
-// ======================================
-// MAIN CHAT WINDOW
-// ======================================
-
-function ChatWindow({ me, initialChats }) {
-  const [chats, setChats] =
-    useState(initialChats);
-
-  const [activeId, setActiveId] =
-    useState(chats[0].id);
+function ChatWindow({
+  me,
+  chats,
+  status,
+  addChat,
+}) {
+  const [activeId, setActiveId] = useState(
+    chats[0].id
+  );
 
   const [drafts, setDrafts] = useState({});
 
@@ -211,17 +176,11 @@ function ChatWindow({ me, initialChats }) {
 
   const busy = useRef(false);
 
-  // Get selected conversation
-
   const active = chats.find(
     (chat) => chat.id === activeId
   );
 
-  // Get current draft
-
   const draft = drafts[activeId] ?? "";
-
-  // Filter conversations
 
   const visible = chats.filter((chat) =>
     chat.name
@@ -229,10 +188,7 @@ function ChatWindow({ me, initialChats }) {
       .includes(query.trim().toLowerCase())
   );
 
-  // ======================================
-  // TOGGLE THEME
-  // ======================================
-
+  // Switch between light and dark themes.
   function toggleTheme() {
     setDark(!dark);
 
@@ -246,10 +202,7 @@ function ChatWindow({ me, initialChats }) {
     }
   }
 
-  // ======================================
-  // SAVE DRAFT
-  // ======================================
-
+  // Save a separate draft for each conversation.
   function edit(text) {
     setDrafts((prev) => ({
       ...prev,
@@ -257,12 +210,11 @@ function ChatWindow({ me, initialChats }) {
     }));
   }
 
-  // ======================================
-  // SCROLL TO BOTTOM
-  // ======================================
-
+  // Scroll to the newest message.
   function toBottom() {
     const box = log.current;
+
+    if (!box) return;
 
     box.scrollTop = box.scrollHeight;
 
@@ -271,14 +223,21 @@ function ChatWindow({ me, initialChats }) {
     setJump(false);
   }
 
+  // Scroll when changing conversations.
   useLayoutEffect(() => {
     toBottom();
-  }, [
-    activeId,
-    active.messages.length,
-    list,
-  ]);
+  }, [activeId, list]);
 
+  // Respect users who are reading older messages.
+  useLayoutEffect(() => {
+    if (pinned.current) {
+      toBottom();
+    } else {
+      setJump(true);
+    }
+  }, [activeId, active.messages.length]);
+
+  // Maintain scroll position when the window resizes.
   useLayoutEffect(() => {
     const box = log.current;
 
@@ -293,10 +252,7 @@ function ChatWindow({ me, initialChats }) {
     return () => observer.disconnect();
   }, []);
 
-  // ======================================
-  // SEND MESSAGE
-  // ======================================
-
+  // Send a message through our existing API.
   async function send(event) {
     event.preventDefault();
 
@@ -328,8 +284,6 @@ function ChatWindow({ me, initialChats }) {
         clientId,
       });
 
-      // Call backend API
-
       const { message } = await saveMessage(
         me,
         activeId,
@@ -337,30 +291,14 @@ function ChatWindow({ me, initialChats }) {
         clientId
       );
 
-      // Update the conversation
-
-      setChats((prev) => {
-        const chat = prev.find(
-          (c) => c.id === activeId
-        );
-
-        const updated = {
-          ...chat,
-
-          messages: [
-            ...chat.messages,
-            message,
-          ],
-        };
-
-        return [
-          updated,
-
-          ...prev.filter(
-            (c) => c.id !== activeId
-          ),
-        ];
+      // Merge the saved message into the inbox.
+      addChat({
+        id: active.id,
+        name: active.name,
+        messages: [message],
       });
+
+      toBottom();
 
       retry.current.delete(activeId);
 
@@ -379,10 +317,8 @@ function ChatWindow({ me, initialChats }) {
     }
   }
 
-  // ======================================
-  // KEYBOARD CONTROLS
-  // ======================================
-
+  // Enter sends a message.
+  // Shift + Enter creates a new line.
   function onKey(event) {
     if (
       event.key === "Enter" &&
@@ -400,13 +336,13 @@ function ChatWindow({ me, initialChats }) {
       className="hc"
       data-dark={dark}
       data-list={list}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
           setPicker(false);
         }
       }}
     >
-      {/* SIDEBAR */}
+      {/* LEFT SIDEBAR */}
 
       <aside className="hc-side">
         <Link
@@ -445,8 +381,8 @@ function ChatWindow({ me, initialChats }) {
             placeholder="Find a conversation"
             aria-label="Find a conversation"
             value={query}
-            onChange={(e) =>
-              setQuery(e.target.value)
+            onChange={(event) =>
+              setQuery(event.target.value)
             }
           />
         </label>
@@ -459,8 +395,7 @@ function ChatWindow({ me, initialChats }) {
 
         <nav aria-label="Conversations">
           {visible.map((chat) => {
-            const last =
-              chat.messages.at(-1);
+            const last = chat.messages.at(-1);
 
             const pending =
               drafts[chat.id]?.trim();
@@ -474,17 +409,18 @@ function ChatWindow({ me, initialChats }) {
                 }
                 onClick={() => {
                   setError("");
+
                   setActiveId(chat.id);
+
                   setList(false);
+
                   setPicker(false);
                 }}
               >
                 <Avatar chat={chat} />
 
                 <span className="hc-preview">
-                  <strong>
-                    {chat.name}
-                  </strong>
+                  <strong>{chat.name}</strong>
 
                   <small>
                     {pending
@@ -513,12 +449,10 @@ function ChatWindow({ me, initialChats }) {
           )}
         </nav>
 
-        {/* CURRENT USER */}
+        {/* LOGGED-IN USER */}
 
         <footer>
-          <span>
-            Signed in as {me.name}
-          </span>
+          <span>Signed in as {me.name}</span>
 
           <button
             disabled={sending}
@@ -533,13 +467,15 @@ function ChatWindow({ me, initialChats }) {
         </footer>
       </aside>
 
-      {/* CHAT ROOM */}
+      {/* CHAT WINDOW */}
 
       <section
         className="hc-room"
         data-art={art}
         aria-label={active.name}
       >
+        {/* CHAT HEADER */}
+
         <header>
           <button
             className="hc-back"
@@ -547,6 +483,7 @@ function ChatWindow({ me, initialChats }) {
             aria-label="All chats"
             onClick={() => {
               setList(true);
+
               setPicker(false);
             }}
           >
@@ -559,6 +496,12 @@ function ChatWindow({ me, initialChats }) {
             <h1>{active.name}</h1>
 
             <small>
+              <span role="status">
+                {status}
+              </span>
+
+              {" · "}
+
               {active.messages.length}{" "}
 
               {active.messages.length === 1
@@ -613,17 +556,17 @@ function ChatWindow({ me, initialChats }) {
             aria-label="Messages"
             tabIndex={0}
             ref={log}
-            onScroll={(e) => {
-              const box = e.currentTarget;
+            onScroll={(event) => {
+              const box = event.currentTarget;
 
               const gap =
                 box.scrollHeight -
                 box.scrollTop -
                 box.clientHeight;
 
-              pinned.current = gap < 12;
+              pinned.current = gap < 24;
 
-              setJump(gap > 80);
+              setJump(!pinned.current);
             }}
           >
             {!active.messages.length && (
@@ -632,44 +575,51 @@ function ChatWindow({ me, initialChats }) {
               </div>
             )}
 
-            {active.messages.map((m, i) => (
-              <Fragment key={m.id}>
-                {(!i ||
-                  day(m.at) !==
-                    day(
-                      active.messages[i - 1].at
-                    )) && (
-                  <div className="hc-day">
-                    {day(m.at)}
-                  </div>
-                )}
+            {active.messages.map(
+              (message, index) => (
+                <Fragment key={message.id}>
+                  {/* DATE SEPARATOR */}
 
-                <div
-                  className="hc-msg"
-                  data-mine={m.mine}
-                >
-                  <span className="hc-sr">
-                    {m.mine
-                      ? "You"
-                      : active.name}
-                    :{" "}
-                  </span>
+                  {(!index ||
+                    day(message.at) !==
+                      day(
+                        active.messages[index - 1]
+                          .at
+                      )) && (
+                    <div className="hc-day">
+                      {day(message.at)}
+                    </div>
+                  )}
 
-                  {m.text}
+                  {/* MESSAGE BUBBLE */}
 
-                  <time
-                    dateTime={new Date(
-                      m.at
-                    ).toISOString()}
+                  <div
+                    className="hc-msg"
+                    data-mine={message.mine}
                   >
-                    {clock.format(m.at)}
-                  </time>
-                </div>
-              </Fragment>
-            ))}
+                    <span className="hc-sr">
+                      {message.mine
+                        ? "You"
+                        : active.name}
+                      {": "}
+                    </span>
+
+                    {message.text}
+
+                    <time
+                      dateTime={new Date(
+                        message.at
+                      ).toISOString()}
+                    >
+                      {clock.format(message.at)}
+                    </time>
+                  </div>
+                </Fragment>
+              )
+            )}
           </div>
 
-          {/* SCROLL DOWN */}
+          {/* JUMP TO LATEST MESSAGE */}
 
           {jump && (
             <button
@@ -693,12 +643,14 @@ function ChatWindow({ me, initialChats }) {
           </p>
         )}
 
-        {/* MESSAGE INPUT */}
+        {/* MESSAGE COMPOSER */}
 
         <form
           className="hc-compose"
           onSubmit={send}
         >
+          {/* EMOJI PICKER */}
+
           {picker && (
             <div className="hc-emojis">
               {[
@@ -743,6 +695,8 @@ function ChatWindow({ me, initialChats }) {
             <Smile size={22} />
           </button>
 
+          {/* MESSAGE INPUT */}
+
           <textarea
             ref={input}
             readOnly={sending}
@@ -751,11 +705,13 @@ function ChatWindow({ me, initialChats }) {
             aria-label="Message"
             placeholder="Write a message…"
             value={draft}
-            onChange={(e) =>
-              edit(e.target.value)
+            onChange={(event) =>
+              edit(event.target.value)
             }
             onKeyDown={onKey}
           />
+
+          {/* SEND BUTTON */}
 
           <button
             type="submit"

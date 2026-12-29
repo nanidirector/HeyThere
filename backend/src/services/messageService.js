@@ -4,50 +4,28 @@ const {
 } = require("sequelize");
 
 const User = require("../models/User");
-
 const Message = require("../models/Message");
-
 const AppError = require("../utils/AppError");
-
-
-// COMPARE USER IDS
-
 
 function sameId(a, b) {
   return String(a) === String(b);
 }
 
-
-// FORMAT MESSAGE FOR FRONTEND
-
-
 function bubble(row, userId) {
   return {
     id: row.id,
-
     senderId: row.senderId,
-
     text: row.text,
-
     at: row.createdAt.getTime(),
-
     mine: sameId(row.senderId, userId),
   };
 }
 
-// SEND MESSAGE
-
-
+// Save a message in the database.
 exports.send = async (
   senderId,
-  {
-    recipientId,
-    text,
-    clientId,
-  }
+  { recipientId, text, clientId }
 ) => {
-  // Prevent messaging yourself
-
   if (sameId(senderId, recipientId)) {
     throw new AppError(
       "INVALID_INPUT",
@@ -55,14 +33,10 @@ exports.send = async (
     );
   }
 
-  // Check whether recipient exists
-
-  const recipient = await User.findByPk(
-    recipientId,
-    {
-      attributes: ["id"],
-    }
-  );
+  const recipient = await User.findByPk(recipientId, {
+    attributes: ["id", "name"],
+    raw: true,
+  });
 
   if (!recipient) {
     throw new AppError(
@@ -72,36 +46,27 @@ exports.send = async (
   }
 
   try {
-    // Store message in MySQL
-
     const row = await Message.create({
       senderId,
-
       recipientId,
-
       text,
-
       clientId,
     });
 
     return {
       created: true,
-
+      recipient,
       message: bubble(row, senderId),
     };
   } catch (err) {
-    // Handle duplicate message requests
-
-    if (
-      !(err instanceof UniqueConstraintError)
-    ) {
+    if (!(err instanceof UniqueConstraintError)) {
       throw err;
     }
 
+    // Handle a repeated request safely.
     const saved = await Message.findOne({
       where: {
         senderId,
-
         clientId,
       },
     });
@@ -119,18 +84,26 @@ exports.send = async (
 
     return {
       created: false,
-
       message: bubble(saved, senderId),
     };
   }
 };
 
-// GET MESSAGES FROM DATABASE
+// Fetch conversations and messages.
+exports.inbox = async (userId, afterId = "0") => {
+  // Validate the message ID received from the frontend.
+  if (
+    typeof afterId !== "string" ||
+    !/^(0|[1-9]\d{0,9})$/.test(afterId) ||
+    Number(afterId) > 2147483647
+  ) {
+    throw new AppError(
+      "INVALID_INPUT",
+      "Invalid afterId."
+    );
+  }
 
-
-exports.inbox = async userId => {
-  // Step 1 — Fetch other registered users
-
+  // Fetch all other registered users.
   const users = await User.findAll({
     where: {
       id: {
@@ -138,10 +111,7 @@ exports.inbox = async userId => {
       },
     },
 
-    attributes: [
-      "id",
-      "name",
-    ],
+    attributes: ["id", "name"],
 
     order: [
       ["name", "ASC"],
@@ -151,62 +121,47 @@ exports.inbox = async userId => {
     raw: true,
   });
 
-  // Step 2 — Fetch sent and received messages
-
+  // Fetch only messages involving the logged-in user.
   const rows = await Message.findAll({
     where: {
       [Op.or]: [
-        {
-          senderId: userId,
-        },
-
-        {
-          recipientId: userId,
-        },
+        { senderId: userId },
+        { recipientId: userId },
       ],
+
+      id: {
+        [Op.gt]: Number(afterId),
+      },
     },
 
-    order: [
-      ["id", "ASC"],
-    ],
+    order: [["id", "ASC"]],
   });
 
-  // Step 3 — Create conversations
-
-  const chats = users.map(user => ({
+  // Create an empty conversation for each contact.
+  const chats = users.map((user) => ({
     ...user,
-
     messages: [],
   }));
 
-  // Step 4 — Create a lookup map
-
   const byId = new Map(
-    chats.map(chat => [
+    chats.map((chat) => [
       String(chat.id),
       chat,
     ])
   );
 
-  // Step 5 — Group messages by conversation
-
+  // Place each message in the correct conversation.
   for (const row of rows) {
-    const otherId = sameId(
-      row.senderId,
-      userId
-    )
+    const otherId = sameId(row.senderId, userId)
       ? row.recipientId
       : row.senderId;
 
     byId
       .get(String(otherId))
-      ?.messages.push(
-        bubble(row, userId)
-      );
+      ?.messages.push(bubble(row, userId));
   }
 
-  // Step 6 — Sort recent conversations first
-
+  // Display recently active conversations first.
   return chats.sort(
     (a, b) =>
       (b.messages.at(-1)?.id ?? 0) -

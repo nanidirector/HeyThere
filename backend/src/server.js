@@ -1,72 +1,42 @@
-const db = require(
-  "./config/database"
-);
+const { createServer } = require("node:http");
 
-const initModels = require(
-  "./models/associations"
-);
-
+const db = require("./config/database");
+const initModels = require("./models/associations");
 const app = require("./app");
+const chatSocket = require("./realtime/chatSocket");
 
-const port = Number(
-  process.env.PORT || 5000
-);
-
-// ========================================
-// START SERVER
-// ========================================
+const port = Number(process.env.PORT || 5000);
 
 async function start() {
-  // Check MySQL connection
-
   await db.authenticate();
 
-  console.log(
-    "MySQL connected."
-  );
-
-  // Initialize models and relationships
+  console.log("MySQL connected.");
 
   await initModels();
 
-  // Start Express server
+  // Create the HTTP server using our Express application.
+  const server = createServer(app);
 
-  const server = app.listen(
-    port,
+  // Attach WebSocket functionality.
+  chatSocket.attach(server);
 
-    "127.0.0.1",
+  server.listen(port, "127.0.0.1", () => {
+    console.log(
+      "HeyThere running at http://127.0.0.1:" + port
+    );
+  });
 
-    () => {
-      console.log(
-        "HeyThere running at http://127.0.0.1:" +
-          port
-      );
-    }
-  );
-
-  server.on(
-    "error",
-
-    fail
-  );
+  server.on("error", fail);
 }
-
-// ========================================
-// HANDLE STARTUP ERRORS
-// ========================================
 
 function fail(err) {
   console.error(
     "Startup failed:",
-
-    err.original?.code ||
-      err.code ||
-      err.name
+    err.original?.code || err.code || err.name
   );
 
   console.error(
-    err.original?.sqlMessage ||
-      err.message
+    err.original?.sqlMessage || err.message
   );
 
   process.exit(1);

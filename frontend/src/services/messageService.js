@@ -1,30 +1,20 @@
 async function request(path, options = {}) {
   const timeout = AbortSignal.timeout(15000);
 
-  const response = await fetch(
-    "/api/" + path,
-    {
-      credentials: "same-origin",
+  const response = await fetch("/api/" + path, {
+    credentials: "same-origin",
 
-      ...options,
+    ...options,
 
-      signal: options.signal
-        ? AbortSignal.any([
-            options.signal,
-            timeout,
-          ])
-        : timeout,
-    }
-  );
-
-  // Handle expired login session
+    signal: options.signal
+      ? AbortSignal.any([options.signal, timeout])
+      : timeout,
+  });
 
   if (response.status === 401) {
     window.location.replace("/login");
 
-    throw new Error(
-      "Please log in again."
-    );
+    throw new Error("Please log in again.");
   }
 
   const data = await response
@@ -41,16 +31,15 @@ async function request(path, options = {}) {
   return data;
 }
 
-// Get conversations from database
-
-export function loadInbox(signal) {
-  return request("messages", {
-    signal,
-  });
+// Fetch previous messages or newer messages.
+export function loadInbox(signal, afterId = 0) {
+  return request(
+    "messages?afterId=" + afterId,
+    { signal }
+  );
 }
 
-// Send message to backend
-
+// Save a new message.
 export function saveMessage(
   me,
   recipientId,
@@ -62,7 +51,6 @@ export function saveMessage(
 
     headers: {
       "Content-Type": "application/json",
-
       "X-Chat-User": String(me.id),
     },
 
@@ -74,8 +62,7 @@ export function saveMessage(
   });
 }
 
-// Logout
-
+// Log out.
 export async function logout() {
   await request("auth/logout", {
     method: "POST",
