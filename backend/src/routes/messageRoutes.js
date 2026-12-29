@@ -16,11 +16,11 @@ const controller = require(
   "../controllers/messageController"
 );
 
-// Protect all message routes
+// Protect all message endpoints
 
 router.use(requireUser);
 
-// Fetch conversations
+// Get previous messages
 
 router.get(
   "/",
@@ -28,7 +28,7 @@ router.get(
   controller.inbox
 );
 
-// Send a message
+// Send a new message
 
 router.post(
   "/",

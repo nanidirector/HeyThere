@@ -9,13 +9,23 @@ const Message = require("../models/Message");
 
 const AppError = require("../utils/AppError");
 
+
+// COMPARE USER IDS
+
+
 function sameId(a, b) {
   return String(a) === String(b);
 }
 
+
+// FORMAT MESSAGE FOR FRONTEND
+
+
 function bubble(row, userId) {
   return {
     id: row.id,
+
+    senderId: row.senderId,
 
     text: row.text,
 
@@ -24,6 +34,8 @@ function bubble(row, userId) {
     mine: sameId(row.senderId, userId),
   };
 }
+
+// SEND MESSAGE
 
 
 exports.send = async (
@@ -60,7 +72,7 @@ exports.send = async (
   }
 
   try {
-    // Store message in the database
+    // Store message in MySQL
 
     const row = await Message.create({
       senderId,
@@ -78,7 +90,7 @@ exports.send = async (
       message: bubble(row, senderId),
     };
   } catch (err) {
-    // Handle duplicate request attempts
+    // Handle duplicate message requests
 
     if (
       !(err instanceof UniqueConstraintError)
@@ -96,10 +108,7 @@ exports.send = async (
 
     if (
       !saved ||
-      !sameId(
-        saved.recipientId,
-        recipientId
-      ) ||
+      !sameId(saved.recipientId, recipientId) ||
       saved.text !== text
     ) {
       throw new AppError(
@@ -116,8 +125,11 @@ exports.send = async (
   }
 };
 
+// GET MESSAGES FROM DATABASE
+
+
 exports.inbox = async userId => {
-  // Fetch registered users except current user
+  // Step 1 — Fetch other registered users
 
   const users = await User.findAll({
     where: {
@@ -139,7 +151,7 @@ exports.inbox = async userId => {
     raw: true,
   });
 
-  // Fetch messages involving current user
+  // Step 2 — Fetch sent and received messages
 
   const rows = await Message.findAll({
     where: {
@@ -159,7 +171,7 @@ exports.inbox = async userId => {
     ],
   });
 
-  // Create the conversation list
+  // Step 3 — Create conversations
 
   const chats = users.map(user => ({
     ...user,
@@ -167,7 +179,7 @@ exports.inbox = async userId => {
     messages: [],
   }));
 
-  // Create a lookup map
+  // Step 4 — Create a lookup map
 
   const byId = new Map(
     chats.map(chat => [
@@ -176,7 +188,7 @@ exports.inbox = async userId => {
     ])
   );
 
-  // Group messages by conversation
+  // Step 5 — Group messages by conversation
 
   for (const row of rows) {
     const otherId = sameId(
@@ -193,7 +205,7 @@ exports.inbox = async userId => {
       );
   }
 
-  // Sort recent conversations first
+  // Step 6 — Sort recent conversations first
 
   return chats.sort(
     (a, b) =>
