@@ -17,11 +17,16 @@ const {
 
 const registerTyping = require("./handlers/typing");
 
+const registerPersonalChat = require(
+  "./handlers/personalChat"
+);
+
 let io;
 
 function attach(server) {
   const origin =
-    process.env.FRONTEND_ORIGIN || "http://localhost:5173";
+    process.env.FRONTEND_ORIGIN ||
+    "http://localhost:5173";
 
   io = new Server(server, {
     path: "/api/socket.io",
@@ -48,6 +53,8 @@ function attach(server) {
     presence.register(socket);
 
     registerChat(io, socket);
+
+    registerPersonalChat(io, socket);
 
     registerTyping(
       io,

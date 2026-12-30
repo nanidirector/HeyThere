@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import useLiveInbox from "../hooks/useLiveInbox";
+import usePersonalChat from "../hooks/usePersonalChat";
 
 import {
   saveMessage,
@@ -176,9 +177,10 @@ function ChatWindow({
 
   const busy = useRef(false);
 
-  const active = chats.find(
-    (chat) => chat.id === activeId
-  );
+  const active =
+  chats.find((c) => c.id === activeId) ?? chats[0];
+
+usePersonalChat(me.id, active.id, addChat);
 
   const draft = drafts[activeId] ?? "";
 
