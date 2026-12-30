@@ -169,9 +169,28 @@ exports.inbox = async (userId, afterId = "0") => {
   );
 };
 
-exports.findContactByEmail = email =>
-  User.findOne({
+exports.findContactByEmail = async (myId, email) => {
+  const user = await User.findOne({
     where: { email },
+
     attributes: ["id", "name"],
+
     raw: true,
   });
+
+  if (!user) {
+    throw new AppError(
+      "NOT_FOUND",
+      "No account found."
+    );
+  }
+
+  if (sameId(user.id, myId)) {
+    throw new AppError(
+      "INVALID_INPUT",
+      "Enter someone else's email."
+    );
+  }
+
+  return user;
+};

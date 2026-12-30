@@ -1,20 +1,15 @@
 const { z } = require("zod");
 
 const auth = require("../../services/authService");
+
 const messages = require("../../services/messageService");
+
 const schema = require("../../validators/messageValidator");
 
 const {
   roomFor,
   publishMessage,
 } = require("./chat");
-
-const emailSchema = z
-  .string()
-  .trim()
-  .max(254)
-  .toLowerCase()
-  .pipe(z.email());
 
 const joinSchema = schema.send
   .pick({
@@ -37,52 +32,6 @@ function registerPersonalChat(io, socket) {
 
     selected = null;
   }
-
-  socket.on("find_user", async (email, ack) => {
-    if (typeof ack !== "function") {
-      return;
-    }
-
-    const check = emailSchema.safeParse(email);
-
-    if (!check.success) {
-      return ack({
-        ok: false,
-        error: "Enter a valid email.",
-      });
-    }
-
-    try {
-      const user =
-        await messages.findContactByEmail(
-          check.data
-        );
-
-      if (!user) {
-        return ack({
-          ok: false,
-          error: "No account found.",
-        });
-      }
-
-      if (String(user.id) === String(sender.id)) {
-        return ack({
-          ok: false,
-          error: "Enter someone else's email.",
-        });
-      }
-
-      ack({
-        ok: true,
-        user,
-      });
-    } catch {
-      ack({
-        ok: false,
-        error: "Search failed. Try again.",
-      });
-    }
-  });
 
   socket.on("leave_room", body => {
     if (
@@ -140,7 +89,9 @@ function registerPersonalChat(io, socket) {
         });
       }
 
-      if (roomId !== roomFor(sender.id, peer.id)) {
+      if (
+        roomId !== roomFor(sender.id, peer.id)
+      ) {
         leave();
 
         return ack({

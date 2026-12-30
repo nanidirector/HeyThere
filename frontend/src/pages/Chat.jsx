@@ -237,7 +237,10 @@ async function openByEmail(event) {
   setSearchError("");
 
   try {
-    const peer = await findUser(query);
+    const peer = await findUser(
+      query,
+      me.id
+    );
 
     addChat({
       ...peer,
@@ -255,7 +258,6 @@ async function openByEmail(event) {
     setSearching(false);
   }
 }
-
   // Scroll to the newest message.
   function toBottom() {
     const box = log.current;

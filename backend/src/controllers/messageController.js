@@ -32,3 +32,15 @@ exports.inbox = async (req, res) => {
     chats,
   });
 };
+
+exports.lookup = async (req, res) => {
+  const user =
+    await messageService.findContactByEmail(
+      req.user.id,
+      req.validated.email
+    );
+
+  res.json({
+    user,
+  });
+};

@@ -1,40 +1,48 @@
 const router = require("express").Router();
 
-const requireUser = require(
-  "../middleware/authMiddleware"
-);
+const { rateLimit } = require("express-rate-limit");
 
-const validate = require(
-  "../middleware/validate"
-);
+const requireUser = require("../middleware/authMiddleware");
 
-const schema = require(
-  "../validators/messageValidator"
-);
+const validate = require("../middleware/validate");
 
-const controller = require(
-  "../controllers/messageController"
-);
+const schema = require("../validators/messageValidator");
 
-// Protect all message endpoints
+const controller = require("../controllers/messageController");
+
+const lookupLimit = rateLimit({
+  windowMs: 60000,
+
+  limit: 20,
+
+  keyGenerator: req => String(req.user.id),
+
+  standardHeaders: true,
+
+  legacyHeaders: false,
+
+  message: {
+    message: "Too many searches. Try again in a minute.",
+  },
+});
 
 router.use(requireUser);
 
-// Get previous messages
+router.post(
+  "/lookup",
+  lookupLimit,
+  validate(schema.lookup),
+  controller.lookup
+);
 
 router.get(
   "/",
-
   controller.inbox
 );
 
-// Send a new message
-
 router.post(
   "/",
-
   validate(schema.send),
-
   controller.send
 );
 

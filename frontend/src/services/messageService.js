@@ -44,24 +44,24 @@ export function roomFor(a, b) {
     .join(":");
 }
 
-export async function findUser(email) {
-  if (!socket.connected) {
-    throw new Error(
-      "Wait for the chat to reconnect."
-    );
-  }
+export async function findUser(email, myId) {
+  const { user } = await request(
+    "messages/lookup",
+    {
+      method: "POST",
 
-  const result = await socket
-    .timeout(5000)
-    .emitWithAck("find_user", email.trim());
+      headers: {
+        "Content-Type": "application/json",
+        "X-Chat-User": String(myId),
+      },
 
-  if (!result?.ok) {
-    throw new Error(
-      result?.error || "Search failed."
-    );
-  }
+      body: JSON.stringify({
+        email: email.trim(),
+      }),
+    }
+  );
 
-  return result.user;
+  return user;
 }
 
 let joining;
