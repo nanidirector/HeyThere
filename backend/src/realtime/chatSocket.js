@@ -14,11 +14,10 @@ const messages = require("../services/messageService");
 
 const schema = require("../validators/messageValidator");
 
-// Create a private room name for each user
-
 const room = (id) => "user:" + id;
 
-// Track connected tabs for every user
+
+// Store the number of connected tabs per user
 
 const counts = new Map();
 
@@ -49,24 +48,35 @@ exports.attach = (server) => {
   });
 
 
+ 
   io.use(async (socket, next) => {
     try {
       const session = parse(
         socket.request.headers.cookie || ""
       ).ht_session;
 
+
+      // Verify JWT and retrieve the user
+
       const user = await auth.getCurrentUser(
         token.verify(session)
       );
 
+
+      // Obtain expiration time from verified JWT
+
       const expires =
         jwt.decode(session).exp * 1000;
+
 
       if (!(expires > Date.now())) {
         return next(
           new Error("UNAUTHORIZED")
         );
       }
+
+
+      // Prevent account mismatch across tabs
 
       if (
         socket.handshake.auth.account !==
@@ -76,6 +86,9 @@ exports.attach = (server) => {
           new Error("ACCOUNT_CHANGED")
         );
       }
+
+
+      // Store authenticated user information
 
       socket.data = {
         user,
@@ -97,18 +110,45 @@ exports.attach = (server) => {
   });
 
 
-  // Listen for authenticated connections
 
-  io.on("connection", handleConnection);
+  io.on("connection", (socket) => {
+    handleConnection(socket);
+
+    if (
+      process.env.NODE_ENV === "development"
+    ) {
+      console.log(
+        "Connected socket",
+        socket.id
+      );
+
+      socket.on("disconnect", (reason) => {
+        console.log(
+          "Disconnected socket",
+          socket.id,
+          reason
+        );
+      });
+    }
+  });
+
+
+  return io;
 };
 
 
 function handleConnection(socket) {
-  const { user, expires } = socket.data;
+  const {
+    user,
+    expires,
+  } = socket.data;
 
   const id = String(user.id);
 
   const key = randomUUID();
+
+
+  // Disconnect when the JWT expires
 
   const expiry = setTimeout(() => {
     socket.disconnect(true);
@@ -120,7 +160,7 @@ function handleConnection(socket) {
   socket.join(room(id));
 
 
-  // Track multiple browser tabs
+  // Track connected tabs
 
   counts.set(
     id,
@@ -128,7 +168,7 @@ function handleConnection(socket) {
   );
 
 
-  // Notify connected users
+  // Broadcast online users
 
   io.emit(
     "presence",
@@ -143,7 +183,6 @@ function handleConnection(socket) {
   let since = Date.now();
 
   let count = 0;
-
 
 
   socket.use((packet, next) => {
@@ -178,6 +217,7 @@ function handleConnection(socket) {
     peer = null;
   }
 
+
   socket.on("typing", (data) => {
     const to = data?.to;
 
@@ -206,17 +246,20 @@ function handleConnection(socket) {
 
     peer = to;
 
+
+    // Notify only the intended recipient
+
     io.to(room(to)).emit("typing", {
       key,
       from: id,
       active: true,
     });
 
+
     clearTimeout(idle);
 
     idle = setTimeout(stop, 3200);
   });
-
 
   socket.on(
     "message:send",
@@ -225,21 +268,31 @@ function handleConnection(socket) {
         return;
       }
 
+
+      // Validate incoming message
+
       const check =
         schema.send.safeParse(body);
 
       if (!check.success) {
         return ack({
           ok: false,
+
           error: "Invalid message.",
         });
       }
 
+
       try {
+        // Reuse existing service layer
+
         const result = await messages.send(
           user.id,
           check.data
         );
+
+
+        // Broadcast only newly saved messages
 
         if (result.created) {
           exports.publish(
@@ -249,8 +302,12 @@ function handleConnection(socket) {
           );
         }
 
+
+        // Confirm successful database save
+
         ack({
           ok: true,
+
           message: result.message,
         });
       } catch (err) {
@@ -261,6 +318,7 @@ function handleConnection(socket) {
 
         ack({
           ok: false,
+
           error: "Could not save the message.",
         });
       }
@@ -275,11 +333,15 @@ function handleConnection(socket) {
 
     const count = counts.get(id) - 1;
 
+
     if (count) {
       counts.set(id, count);
     } else {
       counts.delete(id);
     }
+
+
+    // Broadcast updated online users
 
     io.emit(
       "presence",
@@ -287,7 +349,6 @@ function handleConnection(socket) {
     );
   });
 }
-
 
 exports.publish = (
   sender,
@@ -303,24 +364,36 @@ exports.publish = (
       messages: [
         {
           ...message,
+
           mine,
         },
       ],
     });
   }
 
-  push(sender, recipient, true);
 
-  push(recipient, sender, false);
+  // Update sender's devices
+
+  push(
+    sender,
+    recipient,
+    true
+  );
+
+
+  // Update recipient's devices
+
+  push(
+    recipient,
+    sender,
+    false
+  );
 };
-
-
 
 
 exports.contactsChanged = () => {
   io.emit("contacts");
 };
-
 
 
 exports.closeSession = (session) => {
