@@ -21,6 +21,8 @@ const registerPersonalChat = require(
   "./handlers/personalChat"
 );
 
+const registerGroupChat = require("./handlers/groupChat");
+
 let io;
 
 function attach(server) {
@@ -55,6 +57,8 @@ function attach(server) {
     registerChat(io, socket);
 
     registerPersonalChat(io, socket);
+
+    registerGroupChat(io, socket);
 
     registerTyping(
       io,

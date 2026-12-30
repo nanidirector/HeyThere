@@ -160,10 +160,10 @@ module.exports = async function initModels() {
 
   // Create missing database tables
 
-  await User.sync();
+ await User.sync();
+await Message.sync();
 
-  await Message.sync();
-
+await require("./groups").initGroups(db, types[key]);
   console.log(
     "User and message models ready. User ID type:",
     key

@@ -1,5 +1,9 @@
+import GroupChat from "./GroupChat";
+
 import {
+  Activity,
   Fragment,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -85,57 +89,84 @@ function Avatar({ chat }) {
 }
 
 export default function Chat() {
-  const {
-    inbox,
-    status,
-    error,
-    addChat,
-  } = useLiveInbox();
+  const live = useLiveInbox();
 
-  const [logoutError, setLogoutError] =
-    useState("");
+  const [error, setError] = useState("");
 
-  // Loading, error and empty inbox screen.
-  if (!inbox?.chats.length) {
+  const [groups, setGroups] = useState(false);
+
+  const dark = get("chirp-theme") === "dark";
+
+  const groupButton = (
+    <button
+      className="hg-link"
+      onClick={() => setGroups(true)}
+    >
+      Groups
+    </button>
+  );
+
+  if (!live.inbox) {
     return (
       <main
         className="hc hc-status"
-        data-dark={readTheme()}
+        data-dark={dark}
       >
-        <div>
-          <h1>HeyThere</h1>
-
-          <p role="status">
-            {logoutError ||
-              error ||
-              (inbox
-                ? "No other accounts yet. Register another user in a private window."
-                : "Loading conversations…")}
-          </p>
-
-          {inbox && (
-            <button
-              onClick={() =>
-                logout().catch((err) =>
-                  setLogoutError(err.message)
-                )
-              }
-            >
-              Log out
-            </button>
-          )}
-        </div>
+        <p role="status">
+          {live.error || "Loading conversations…"}
+        </p>
       </main>
     );
   }
 
   return (
-    <ChatWindow
-      me={inbox.me}
-      chats={inbox.chats}
-      status={status}
-      addChat={addChat}
-    />
+    <>
+      <Activity
+        mode={groups ? "hidden" : "visible"}
+      >
+        {live.inbox.chats.length ? (
+          <ChatWindow
+            {...live.inbox}
+            {...live}
+            groupButton={groupButton}
+          />
+        ) : (
+          <main
+            className="hc hc-status"
+            data-dark={dark}
+          >
+            <div>
+              <h1>HeyThere</h1>
+
+              <p>
+                {error ||
+                  "Create a group or wait for your first contact."}
+              </p>
+
+              {groupButton}
+
+              <button
+                onClick={() =>
+                  logout().catch(e =>
+                    setError(e.message)
+                  )
+                }
+              >
+                Log out
+              </button>
+            </div>
+          </main>
+        )}
+      </Activity>
+
+      {groups && (
+        <GroupChat
+          me={live.inbox.me}
+          dark={dark}
+          back={() => setGroups(false)}
+        />
+      )}
+    </>
   );
 }
 
