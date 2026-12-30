@@ -1,23 +1,97 @@
+const { z } = require("zod");
+
 const auth = require("../../services/authService");
 const messages = require("../../services/messageService");
 const schema = require("../../validators/messageValidator");
-const { publishMessage } = require("./chat");
+
+const {
+  roomFor,
+  publishMessage,
+} = require("./chat");
+
+const emailSchema = z
+  .string()
+  .trim()
+  .max(254)
+  .toLowerCase()
+  .pipe(z.email());
 
 const joinSchema = schema.send
-  .pick({ recipientId: true })
+  .pick({
+    recipientId: true,
+  })
+  .extend({
+    roomId: z.string().max(50),
+  })
   .strict();
-
-function roomFor(a, b) {
-  return "dm:" + [String(a), String(b)]
-    .sort()
-    .join(":");
-}
 
 function registerPersonalChat(io, socket) {
   const sender = socket.data.user;
 
-  let currentRoom;
-  let selection = 0;
+  let selected;
+
+  function leave() {
+    if (selected) {
+      socket.leave(selected.roomId);
+    }
+
+    selected = null;
+  }
+
+  socket.on("find_user", async (email, ack) => {
+    if (typeof ack !== "function") {
+      return;
+    }
+
+    const check = emailSchema.safeParse(email);
+
+    if (!check.success) {
+      return ack({
+        ok: false,
+        error: "Enter a valid email.",
+      });
+    }
+
+    try {
+      const user =
+        await messages.findContactByEmail(
+          check.data
+        );
+
+      if (!user) {
+        return ack({
+          ok: false,
+          error: "No account found.",
+        });
+      }
+
+      if (String(user.id) === String(sender.id)) {
+        return ack({
+          ok: false,
+          error: "Enter someone else's email.",
+        });
+      }
+
+      ack({
+        ok: true,
+        user,
+      });
+    } catch {
+      ack({
+        ok: false,
+        error: "Search failed. Try again.",
+      });
+    }
+  });
+
+  socket.on("leave_room", body => {
+    if (
+      selected &&
+      selected.roomId === body?.roomId
+    ) {
+      leave();
+    }
+  });
 
   socket.on("join_room", async (body, ack) => {
     if (typeof ack !== "function") {
@@ -26,53 +100,69 @@ function registerPersonalChat(io, socket) {
 
     const check = joinSchema.safeParse(body);
 
-    if (
-      !check.success ||
-      String(check.data.recipientId) === String(sender.id)
-    ) {
+    if (!check.success) {
       return ack({
         ok: false,
-        error: "Select another user.",
+        error: "Invalid room.",
       });
     }
 
-    const request = ++selection;
+    const {
+      recipientId,
+      roomId,
+    } = check.data;
+
+    if (
+      String(recipientId) === String(sender.id) ||
+      roomId !== roomFor(sender.id, recipientId)
+    ) {
+      return ack({
+        ok: false,
+        error: "Invalid room.",
+      });
+    }
+
+    leave();
+
+    selected = check.data;
 
     try {
-      const peer = await auth.getCurrentUser(
-        check.data.recipientId
-      );
+      const peer =
+        await auth.getCurrentUser(recipientId);
 
-      if (request !== selection || !socket.connected) {
+      if (
+        !socket.connected ||
+        selected !== check.data
+      ) {
         return ack({
           ok: false,
           error: "Chat changed.",
         });
       }
 
-      const room = roomFor(sender.id, peer.id);
+      if (roomId !== roomFor(sender.id, peer.id)) {
+        leave();
 
-      if (currentRoom && currentRoom !== room) {
-        socket.leave(currentRoom);
+        return ack({
+          ok: false,
+          error: "Invalid contact.",
+        });
       }
 
-      socket.join(room);
-
-      currentRoom = room;
+      socket.join(roomId);
 
       ack({
         ok: true,
-        room,
+        roomId,
       });
-    } catch (err) {
-      const error =
-        err.code === "UNAUTHORIZED"
-          ? "Contact not found."
-          : "Could not open this chat.";
+    } catch {
+      if (selected === check.data) {
+        leave();
+      }
 
       ack({
         ok: false,
-        error,
+        error: "Could not join this chat.",
       });
     }
   });
@@ -91,14 +181,15 @@ function registerPersonalChat(io, socket) {
       });
     }
 
-    const room = roomFor(
+    const roomId = roomFor(
       sender.id,
       check.data.recipientId
     );
 
     if (
-      room !== currentRoom ||
-      !socket.rooms.has(room)
+      body.roomId !== roomId ||
+      selected?.roomId !== roomId ||
+      !socket.rooms.has(roomId)
     ) {
       return ack({
         ok: false,
@@ -112,37 +203,20 @@ function registerPersonalChat(io, socket) {
         check.data
       );
 
-      const {
-        recipient,
-        message,
-        created,
-      } = result;
-
-      if (created) {
-        io.to(room).emit("new_message", {
-          sender,
-          recipient,
-          message,
-        });
-
+      if (result.created) {
         publishMessage(
-          io.except(room),
+          io,
           sender,
-          recipient,
-          message
+          result.recipient,
+          result.message
         );
       }
 
       ack({
         ok: true,
-        message,
+        message: result.message,
       });
-    } catch (err) {
-      console.error(
-        "Personal message failed",
-        err.code || err.name
-      );
-
+    } catch {
       ack({
         ok: false,
         error: "Could not save the message.",

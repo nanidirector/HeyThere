@@ -168,3 +168,10 @@ exports.inbox = async (userId, afterId = "0") => {
       (a.messages.at(-1)?.id ?? 0)
   );
 };
+
+exports.findContactByEmail = email =>
+  User.findOne({
+    where: { email },
+    attributes: ["id", "name"],
+    raw: true,
+  });

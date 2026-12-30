@@ -1070,3 +1070,26 @@ body:has(.hc) {
     transition: none !important;
   }
 }
+
+.hc .hc-search button {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--action);
+  color: var(--on);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hc .hc-search button:hover:enabled {
+  filter: brightness(1.08);
+}
+
+.hc .hc-search button:disabled {
+  opacity: 0.65;
+}
+
+.hc-side > .hc-error {
+  margin: 8px 7px 0;
+  font-size: 14px;
+}

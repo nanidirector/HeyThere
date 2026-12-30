@@ -5,6 +5,7 @@ async function request(path, options = {}) {
 
   const response = await fetch("/api/" + path, {
     credentials: "same-origin",
+
     ...options,
 
     signal: options.signal
@@ -37,43 +38,93 @@ export function loadInbox(signal, afterId = 0) {
   );
 }
 
+export function roomFor(a, b) {
+  return "dm:" + [String(a), String(b)]
+    .sort()
+    .join(":");
+}
+
+export async function findUser(email) {
+  if (!socket.connected) {
+    throw new Error(
+      "Wait for the chat to reconnect."
+    );
+  }
+
+  const result = await socket
+    .timeout(5000)
+    .emitWithAck("find_user", email.trim());
+
+  if (!result?.ok) {
+    throw new Error(
+      result?.error || "Search failed."
+    );
+  }
+
+  return result.user;
+}
+
 let joining;
 
-export async function joinPersonalRoom(recipientId) {
-  const key = socket.id + ":" + recipientId;
+export function joinPersonalRoom(myId, recipientId) {
+  const roomId = roomFor(myId, recipientId);
+
+  const key = socket.id + "/" + roomId;
 
   if (joining?.key === key) {
     return joining.promise;
   }
 
-  const promise = socket
-    .timeout(5000)
-    .emitWithAck("join_room", {
-      recipientId,
-    })
-    .then(reply => {
-      if (!reply?.ok) {
-        throw new Error(
-          reply?.error || "Could not join chat."
-        );
+  const promise = new Promise((resolve, reject) => {
+    socket.timeout(5000).emit(
+      "join_room",
+      {
+        roomId,
+        recipientId,
+      },
+      (err, reply) => {
+        if (
+          err ||
+          !reply?.ok ||
+          reply.roomId !== roomId
+        ) {
+          reject(
+            new Error(
+              reply?.error ||
+              "Could not join this chat."
+            )
+          );
+        } else {
+          resolve(roomId);
+        }
       }
-
-      return reply.room;
-    });
+    );
+  });
 
   joining = {
     key,
+    roomId,
     promise,
   };
 
-  try {
-    return await promise;
-  } catch (err) {
+  promise.catch(() => {
     if (joining?.promise === promise) {
-      joining = undefined;
+      joining = null;
     }
+  });
 
-    throw err;
+  return promise;
+}
+
+export function leavePersonalRoom(roomId) {
+  if (joining?.roomId === roomId) {
+    joining = null;
+  }
+
+  if (socket.connected) {
+    socket.emit("leave_room", {
+      roomId,
+    });
   }
 }
 
@@ -105,7 +156,10 @@ export async function saveMessage(
     return sendHttp();
   }
 
-  await joinPersonalRoom(recipientId);
+  const roomId = await joinPersonalRoom(
+    me.id,
+    recipientId
+  );
 
   if (!socket.connected) {
     return sendHttp();
@@ -116,7 +170,10 @@ export async function saveMessage(
   try {
     reply = await socket
       .timeout(8000)
-      .emitWithAck("new_message", body);
+      .emitWithAck("new_message", {
+        ...body,
+        roomId,
+      });
   } catch {
     return sendHttp();
   }

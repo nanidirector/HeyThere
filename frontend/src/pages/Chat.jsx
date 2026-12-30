@@ -25,8 +25,8 @@ import usePersonalChat from "../hooks/usePersonalChat";
 import {
   saveMessage,
   logout,
+  findUser,
 } from "../services/messageService";
-
 import "../styles/chat.css";
 
 const clock = new Intl.DateTimeFormat("en-IN", {
@@ -180,7 +180,16 @@ function ChatWindow({
   const active =
   chats.find((c) => c.id === activeId) ?? chats[0];
 
-usePersonalChat(me.id, active.id, addChat);
+const [searching, setSearching] = useState(false);
+
+const [searchError, setSearchError] = useState("");
+
+usePersonalChat(
+  me.id,
+  list ? null : active.id,
+  addChat,
+  setError
+);
 
   const draft = drafts[activeId] ?? "";
 
@@ -211,6 +220,41 @@ usePersonalChat(me.id, active.id, addChat);
       [activeId]: text,
     }));
   }
+
+async function openByEmail(event) {
+  event.preventDefault();
+
+  if (
+    !query.includes("@") ||
+    searching ||
+    sending
+  ) {
+    return;
+  }
+
+  setSearching(true);
+
+  setSearchError("");
+
+  try {
+    const peer = await findUser(query);
+
+    addChat({
+      ...peer,
+      messages: [],
+    });
+
+    setQuery("");
+
+    setFilter("All");
+
+    choose(peer.id);
+  } catch (err) {
+    setSearchError(err.message);
+  } finally {
+    setSearching(false);
+  }
+}
 
   // Scroll to the newest message.
   function toBottom() {
@@ -260,7 +304,7 @@ usePersonalChat(me.id, active.id, addChat);
 
     const text = draft.trim();
 
-    if (!text || busy.current) {
+    if (!text || busy.current || searching) {
       return;
     }
 
@@ -375,19 +419,40 @@ usePersonalChat(me.id, active.id, addChat);
 
         {/* SEARCH */}
 
-        <label className="hc-search">
-          <Search size={18} />
+        <form
+  className="hc-search"
+  onSubmit={openByEmail}
+>
+  <Search size={19} />
 
-          <input
-            type="search"
-            placeholder="Find a conversation"
-            aria-label="Find a conversation"
-            value={query}
-            onChange={(event) =>
-              setQuery(event.target.value)
-            }
-          />
-        </label>
+  <input
+    type="search"
+    aria-label="Search by name or email"
+    placeholder="Name or email address"
+    value={query}
+    maxLength={254}
+    readOnly={searching}
+    onChange={e => {
+      setQuery(e.target.value);
+      setSearchError("");
+    }}
+  />
+
+  {query.includes("@") && (
+    <button
+      type="submit"
+      disabled={sending || searching}
+    >
+      {searching ? "Finding…" : "Open chat"}
+    </button>
+  )}
+</form>
+
+{searchError && (
+  <p className="hc-error" role="alert">
+    {searchError}
+  </p>
+)}
 
         <h2>
           Chats<span>.</span>
@@ -446,7 +511,7 @@ usePersonalChat(me.id, active.id, addChat);
             );
           })}
 
-          {!visible.length && (
+          {!visible.length && !query.includes("@") && (
             <p>No matching conversations.</p>
           )}
         </nav>
@@ -457,7 +522,7 @@ usePersonalChat(me.id, active.id, addChat);
           <span>Signed in as {me.name}</span>
 
           <button
-            disabled={sending}
+            disabled={sending || searching}
             onClick={() =>
               logout().catch((err) =>
                 setError(err.message)

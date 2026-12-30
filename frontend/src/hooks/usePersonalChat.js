@@ -4,20 +4,33 @@ import { socket } from "../services/socket";
 
 import {
   joinPersonalRoom,
+  leavePersonalRoom,
+  roomFor,
 } from "../services/messageService";
 
 export default function usePersonalChat(
   myId,
   peerId,
-  addChat
+  addChat,
+  setError
 ) {
+  const roomId =
+    peerId == null
+      ? null
+      : roomFor(myId, peerId);
+
   useEffect(() => {
+    if (!roomId) {
+      return;
+    }
+
+    let active = true;
+
     function join() {
-      joinPersonalRoom(peerId).catch(error => {
-        console.warn(
-          "Could not join chat",
-          error.message
-        );
+      joinPersonalRoom(myId, peerId).catch(err => {
+        if (active && socket.connected) {
+          setError(err.message);
+        }
       });
     }
 
@@ -28,31 +41,41 @@ export default function usePersonalChat(
     }
 
     return () => {
+      active = false;
+
       socket.off("connect", join);
+
+      leavePersonalRoom(roomId);
     };
-  }, [peerId]);
+  }, [myId, peerId, roomId, setError]);
 
   useEffect(() => {
-    function receive({
-      sender,
-      recipient,
-      message,
-    }) {
-      const mine =
-        String(sender.id) === String(myId);
+    if (!roomId) {
+      return;
+    }
 
-      if (
-        !mine &&
-        String(recipient.id) !== String(myId)
-      ) {
+    function receive(data) {
+      if (data.roomId !== roomId) {
         return;
       }
 
-      const peer = mine ? recipient : sender;
+      const {
+        sender,
+        recipient,
+        message,
+      } = data;
+
+      const mine =
+        String(sender.id) === String(myId);
+
+      const peer = mine
+        ? recipient
+        : sender;
 
       addChat({
         id: peer.id,
         name: peer.name,
+
         messages: [
           {
             ...message,
@@ -67,5 +90,5 @@ export default function usePersonalChat(
     return () => {
       socket.off("new_message", receive);
     };
-  }, [myId, addChat]);
+  }, [myId, roomId, addChat]);
 }

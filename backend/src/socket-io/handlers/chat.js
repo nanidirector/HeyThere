@@ -2,23 +2,29 @@ const messages = require("../../services/messageService");
 const schema = require("../../validators/messageValidator");
 const { userRoom } = require("./presence");
 
+function roomFor(a, b) {
+  return "dm:" + [String(a), String(b)]
+    .sort()
+    .join(":");
+}
+
 function publishMessage(io, sender, recipient, message) {
-  function push(to, peer, mine) {
-    io.to(userRoom(to.id)).emit("chat", {
-      id: peer.id,
-      name: peer.name,
-      messages: [
-        {
-          ...message,
-          mine,
-        },
-      ],
-    });
-  }
+  const roomId = roomFor(
+    sender.id,
+    recipient.id
+  );
 
-  push(sender, recipient, true);
+  io.to(roomId).emit("new_message", {
+    roomId,
+    sender,
+    recipient,
+    message,
+  });
 
-  push(recipient, sender, false);
+  io.to(userRoom(sender.id))
+    .to(userRoom(recipient.id))
+    .except(roomId)
+    .emit("contacts");
 }
 
 function registerChat(io, socket) {
@@ -74,4 +80,5 @@ function registerChat(io, socket) {
 module.exports = {
   registerChat,
   publishMessage,
+  roomFor,
 };
