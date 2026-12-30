@@ -1,9 +1,22 @@
-import { useEffect, useState } from "react";
-import { loadInbox } from "../services/messageService";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
-// Combine existing messages with incoming messages.
+import {
+  loadInbox,
+} from "../services/messageService";
+
+import { socket } from "../services/socket";
+
+
+// ==========================================
+// MERGE MESSAGES WITHOUT DUPLICATES
+// ==========================================
+
 function mergeChats(current, updates) {
-  const byUser = new Map(
+  const users = new Map(
     current.map((chat) => [
       String(chat.id),
       chat,
@@ -13,79 +26,95 @@ function mergeChats(current, updates) {
   for (const chat of updates) {
     const key = String(chat.id);
 
-    const old = byUser.get(key);
+    const old = users.get(key);
 
-    // A newly registered user or new conversation.
-    if (!old) {
-      byUser.set(key, chat);
-      continue;
-    }
-
-    // No new messages for this conversation.
-    if (!chat.messages.length) {
-      continue;
-    }
-
-    // Use database message IDs to prevent duplicates.
-    const byId = new Map(
-      old.messages.map((message) => [
-        message.id,
+    const messages = new Map(
+      (old?.messages || []).map((message) => [
+        String(message.id),
         message,
       ])
     );
 
     for (const message of chat.messages) {
-      byId.set(message.id, message);
+      messages.set(
+        String(message.id),
+        message
+      );
     }
 
-    byUser.set(key, {
+    users.set(key, {
       ...old,
 
-      messages: [...byId.values()].sort(
+      ...chat,
+
+      messages: [...messages.values()].sort(
         (a, b) => a.id - b.id
       ),
     });
   }
 
-  // Recently active conversations appear first.
-  return [...byUser.values()].sort(
+  return [...users.values()].sort(
     (a, b) =>
       (b.messages.at(-1)?.id ?? 0) -
       (a.messages.at(-1)?.id ?? 0)
   );
 }
 
+
+// ==========================================
+// CUSTOM REACT HOOK
+// ==========================================
+
 export default function useLiveInbox() {
   const [inbox, setInbox] = useState(null);
 
-  const [status, setStatus] = useState(
-    "Connecting"
-  );
+  const [status, setStatus] =
+    useState("Connecting");
 
   const [error, setError] = useState("");
 
-  // Add a message received through HTTP or WebSocket.
+  const [online, setOnline] = useState([]);
+
+  const [typing, setTyping] = useState([]);
+
+  const signalTyping = useRef(() => {});
+
+
+  // Add a newly received chat message
+
   function addChat(chat) {
-    setInbox((old) => ({
-      ...old,
-      chats: mergeChats(old.chats, [chat]),
-    }));
+    setInbox((old) =>
+      old && {
+        ...old,
+
+        chats: mergeChats(
+          old.chats,
+          [chat]
+        ),
+      }
+    );
   }
+
 
   useEffect(() => {
     const controller = new AbortController();
 
     const { signal } = controller;
 
-    // Allows us to demonstrate polling separately.
-    const pollingOnly =
+    const pollOnly =
       new URLSearchParams(
-        window.location.search
+        location.search
       ).get("poll") === "1";
 
-    let socket;
+    const writers = new Map();
 
-    let myId;
+    let account;
+
+    let target;
+
+    let idle;
+
+    let lastSent;
 
     let afterId = 0;
 
@@ -93,45 +122,45 @@ export default function useLiveInbox() {
 
     let queued = false;
 
-    let live = false;
-
     let retry = false;
 
-    // Fetch messages from the database.
-    async function sync() {
-      if (signal.aborted) {
-        return;
-      }
 
-      // Avoid overlapping HTTP requests.
+    // ======================================
+    // LOAD MESSAGES FROM DATABASE
+    // ======================================
+
+    async function sync() {
+      if (signal.aborted) return;
+
       if (busy) {
         queued = true;
+
         return;
       }
 
       busy = true;
 
       try {
-        const { me, chats } = await loadInbox(
-          signal,
-          afterId
-        );
+        const { me, chats } =
+          await loadInbox(
+            signal,
+            afterId
+          );
 
-        if (signal.aborted) {
-          return;
-        }
+        if (signal.aborted) return;
 
-        // Protect against an account change in another tab.
         if (
-          myId &&
-          myId !== String(me.id)
+          account &&
+          account !== String(me.id)
         ) {
-          return window.location.reload();
+          return location.reload();
         }
 
-        myId = String(me.id);
+        account = String(me.id);
 
-        // Remember the latest successfully fetched message ID.
+
+        // Update the database cursor
+
         for (const chat of chats) {
           afterId = Math.max(
             afterId,
@@ -139,31 +168,43 @@ export default function useLiveInbox() {
           );
         }
 
+
+        // Merge the latest messages
+
         setInbox((old) => ({
           me,
 
           chats: mergeChats(
-            old?.chats ?? [],
+            old?.chats || [],
             chats
           ),
         }));
 
-        retry = false;
-
         setError("");
 
+        retry = false;
+
         setStatus(
-          live ? "Live" : "Polling"
+          socket.connected
+            ? "Live"
+            : "Polling"
         );
 
-        // Start or restore the WebSocket connection.
-        if (!pollingOnly && !socket) {
-          connect();
+
+        // Connect after authentication
+
+        if (
+          !pollOnly &&
+          !socket.active
+        ) {
+          socket.auth = {
+            account,
+          };
+
+          socket.connect();
         }
       } catch (err) {
-        if (signal.aborted) {
-          return;
-        }
+        if (signal.aborted) return;
 
         retry = true;
 
@@ -175,102 +216,265 @@ export default function useLiveInbox() {
 
         if (queued) {
           queued = false;
+
           sync();
         }
       }
     }
 
-    // Establish a WebSocket connection.
-    function connect() {
-      const protocol =
-        window.location.protocol === "https:"
-          ? "wss:"
-          : "ws:";
 
-      try {
-        socket = new WebSocket(
-          protocol +
-            "//" +
-            window.location.host +
-            "/api/live"
+    // ======================================
+    // STOP TYPING
+    // ======================================
+
+    function stop() {
+      clearTimeout(idle);
+
+      if (
+        target &&
+        socket.connected
+      ) {
+        socket.emit("typing", {
+          to: target,
+
+          active: false,
+        });
+      }
+
+      target = null;
+    }
+
+
+    // ======================================
+    // SEND TYPING EVENT
+    // ======================================
+
+    signalTyping.current = (
+      peer,
+      active
+    ) => {
+      const to = String(peer);
+
+      if (
+        !active ||
+        !socket.connected
+      ) {
+        return stop();
+      }
+
+      if (
+        target &&
+        target !== to
+      ) {
+        stop();
+      }
+
+      if (
+        !target ||
+        Date.now() - lastSent > 1000
+      ) {
+        socket.emit("typing", {
+          to,
+
+          active: true,
+        });
+
+        target = to;
+
+        lastSent = Date.now();
+      }
+
+      clearTimeout(idle);
+
+      idle = setTimeout(stop, 1600);
+    };
+
+
+    // ======================================
+    // RECEIVE TYPING EVENTS
+    // ======================================
+
+    function onTyping({
+      key,
+      from,
+      active,
+    }) {
+      if (active) {
+        writers.set(key, from);
+      } else {
+        writers.delete(key);
+      }
+
+      setTyping([
+        ...new Set(writers.values()),
+      ]);
+    }
+
+
+    // ======================================
+    // HANDLE DISCONNECTION
+    // ======================================
+
+    function onDisconnect() {
+      stop();
+
+      writers.clear();
+
+      setOnline([]);
+
+      setTyping([]);
+
+      setStatus("Polling");
+    }
+
+
+    // ======================================
+    // HANDLE CONNECTION ERRORS
+    // ======================================
+
+    function onError(err) {
+      onDisconnect();
+
+      if (
+        err.message === "ACCOUNT_CHANGED"
+      ) {
+        location.reload();
+      } else if (
+        err.message === "UNAUTHORIZED"
+      ) {
+        location.replace("/login");
+      } else {
+        console.warn(
+          "Socket.IO connection:",
+          err.message
         );
-      } catch {
-        // Continue using HTTP polling.
-        return;
       }
-
-      socket.onmessage = (event) => {
-        if (signal.aborted) {
-          return;
-        }
-
-        const data = JSON.parse(event.data);
-
-        // Server successfully authenticated this socket.
-        if (data.type === "ready") {
-          if (data.userId !== myId) {
-            socket.close();
-            return window.location.reload();
-          }
-
-          live = true;
-
-          // Fetch messages missed during disconnection.
-          sync();
-        }
-
-        // A new message has arrived.
-        else if (
-          live &&
-          data.type === "chat"
-        ) {
-          addChat(data.chat);
-        }
-
-        // A new contact has registered.
-        else if (data.type === "contacts") {
-          sync();
-        }
-      };
-
-      // Automatically enable polling after disconnection.
-      socket.onclose = () => {
-        if (signal.aborted) {
-          return;
-        }
-
-        socket = null;
-
-        live = false;
-
-        setStatus("Polling");
-      };
     }
 
-    // Load all previous messages on the initial visit.
+
+    // ======================================
+    // REGISTER SOCKET.IO LISTENERS
+    // ======================================
+
+    socket.on(
+      "connect",
+      sync
+    );
+
+    socket.on(
+      "disconnect",
+      onDisconnect
+    );
+
+    socket.on(
+      "connect_error",
+      onError
+    );
+
+    socket.on(
+      "presence",
+      setOnline
+    );
+
+    socket.on(
+      "typing",
+      onTyping
+    );
+
+    socket.on(
+      "chat",
+      addChat
+    );
+
+    socket.on(
+      "contacts",
+      sync
+    );
+
+
+    // Initial database request
+
     sync();
 
-    // Poll every three seconds when WebSockets are unavailable.
+
+    // ======================================
+    // FALLBACK POLLING
+    // ======================================
+
     const timer = setInterval(() => {
-      if (!busy && (!live || retry)) {
+      if (
+        !busy &&
+        (!socket.connected || retry)
+      ) {
         sync();
       }
     }, 3000);
 
-    // Remove connections and timers when leaving the page.
-    return () => {
-      clearInterval(timer);
 
+    // ======================================
+    // CLEANUP
+    // ======================================
+
+    return () => {
       controller.abort();
 
-      socket?.close();
+      clearInterval(timer);
+
+      stop();
+
+      socket.off(
+        "connect",
+        sync
+      );
+
+      socket.off(
+        "disconnect",
+        onDisconnect
+      );
+
+      socket.off(
+        "connect_error",
+        onError
+      );
+
+      socket.off(
+        "presence",
+        setOnline
+      );
+
+      socket.off(
+        "typing",
+        onTyping
+      );
+
+      socket.off(
+        "chat",
+        addChat
+      );
+
+      socket.off(
+        "contacts",
+        sync
+      );
+
+      socket.disconnect();
     };
   }, []);
 
+
   return {
     inbox,
+
     status,
+
     error,
+
+    online,
+
+    typing,
+
+    signalTyping,
+
     addChat,
   };
 }

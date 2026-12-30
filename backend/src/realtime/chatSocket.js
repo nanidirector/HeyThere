@@ -1,169 +1,336 @@
-const { WebSocket, WebSocketServer } = require("ws");
+const { Server } = require("socket.io");
+
 const { parse } = require("cookie");
+
+const { randomUUID } = require("node:crypto");
+
 const jwt = require("jsonwebtoken");
 
 const token = require("../utils/token");
-const authService = require("../services/authService");
 
-const wss = new WebSocketServer({
-  noServer: true,
-  maxPayload: 1024,
-});
+const auth = require("../services/authService");
 
-// Attach WebSockets to our existing HTTP server.
+const messages = require("../services/messageService");
+
+const schema = require("../validators/messageValidator");
+
+// Create a private room name for each user
+
+const room = (id) => "user:" + id;
+
+// Track connected tabs for every user
+
+const counts = new Map();
+
+let io;
+
+
 exports.attach = (server) => {
   const origin =
-    process.env.FRONTEND_ORIGIN || "http://localhost:5173";
+    process.env.FRONTEND_ORIGIN ||
+    "http://localhost:5173";
 
-  server.on("upgrade", async (req, socket, head) => {
-    const onError = () => socket.destroy();
+  io = new Server(server, {
+    path: "/api/socket.io",
 
-    socket.on("error", onError);
+    cors: {
+      origin,
+      credentials: true,
+    },
 
-    // Accept connections only from our frontend.
-    if (
-      req.url !== "/api/live" ||
-      req.headers.origin !== origin
-    ) {
-      return socket.destroy();
-    }
+    allowRequest: (req, done) => {
+      done(
+        null,
+        req.headers.origin === origin
+      );
+    },
 
+    maxHttpBufferSize: 32768,
+  });
+
+
+  io.use(async (socket, next) => {
     try {
-      // Read the existing authentication cookie.
       const session = parse(
-        req.headers.cookie || ""
+        socket.request.headers.cookie || ""
       ).ht_session;
 
-      // Verify the JWT.
-      const id = token.verify(session);
+      const user = await auth.getCurrentUser(
+        token.verify(session)
+      );
 
-      // Confirm that the user still exists.
-      const user = await authService.getCurrentUser(id);
+      const expires =
+        jwt.decode(session).exp * 1000;
 
-      // The JWT has already been verified above.
-      const remaining =
-        jwt.decode(session).exp * 1000 - Date.now();
-
-      if (socket.destroyed || !(remaining > 0)) {
-        return socket.destroy();
-      }
-
-      socket.off("error", onError);
-
-      wss.handleUpgrade(req, socket, head, (ws) => {
-        ws.userId = String(user.id);
-        ws.session = session;
-        ws.alive = true;
-
-        ws.on("error", () => {
-          ws.terminate();
-        });
-
-        // Confirm that the connection is still alive.
-        ws.on("pong", () => {
-          ws.alive = true;
-        });
-
-        // Messages must go through our validated REST API.
-        ws.on("message", () => {
-          ws.close(1008, "Use POST to send messages");
-        });
-
-        // Disconnect when the JWT expires.
-        const expiry = setTimeout(() => {
-          ws.close(4001, "Session expired");
-        }, remaining);
-
-        ws.on("close", () => {
-          clearTimeout(expiry);
-        });
-
-        // Inform the frontend that authentication succeeded.
-        ws.send(
-          JSON.stringify({
-            type: "ready",
-            userId: ws.userId,
-          })
+      if (!(expires > Date.now())) {
+        return next(
+          new Error("UNAUTHORIZED")
         );
-      });
-    } catch {
-      socket.destroy();
-    }
-  });
-
-  // Detect broken or abandoned connections.
-  const heartbeat = setInterval(() => {
-    for (const ws of wss.clients) {
-      if (!ws.alive) {
-        ws.terminate();
-      } else if (ws.readyState === WebSocket.OPEN) {
-        ws.alive = false;
-        ws.ping();
       }
-    }
-  }, 30000);
 
-  server.on("close", () => {
-    clearInterval(heartbeat);
+      if (
+        socket.handshake.auth.account !==
+        String(user.id)
+      ) {
+        return next(
+          new Error("ACCOUNT_CHANGED")
+        );
+      }
+
+      socket.data = {
+        user,
+        expires,
+      };
+
+      socket.session = session;
+
+      next();
+    } catch (err) {
+      next(
+        new Error(
+          err.code === "UNAUTHORIZED"
+            ? "UNAUTHORIZED"
+            : "SERVER_ERROR"
+        )
+      );
+    }
   });
+
+
+  // Listen for authenticated connections
+
+  io.on("connection", handleConnection);
 };
 
-// Deliver a saved message to both participants.
-exports.publish = (sender, recipient, message) => {
-  for (const ws of wss.clients) {
-    if (ws.readyState !== WebSocket.OPEN) {
-      continue;
+
+function handleConnection(socket) {
+  const { user, expires } = socket.data;
+
+  const id = String(user.id);
+
+  const key = randomUUID();
+
+  const expiry = setTimeout(() => {
+    socket.disconnect(true);
+  }, expires - Date.now());
+
+
+  // Join the user's personal room
+
+  socket.join(room(id));
+
+
+  // Track multiple browser tabs
+
+  counts.set(
+    id,
+    (counts.get(id) || 0) + 1
+  );
+
+
+  // Notify connected users
+
+  io.emit(
+    "presence",
+    [...counts.keys()]
+  );
+
+
+  let peer;
+
+  let idle;
+
+  let since = Date.now();
+
+  let count = 0;
+
+
+
+  socket.use((packet, next) => {
+    if (Date.now() - since >= 1000) {
+      since = Date.now();
+
+      count = 0;
     }
 
-    const mine = ws.userId === String(sender.id);
-
-    // Only the sender and recipient can receive this message.
-    if (!mine && ws.userId !== String(recipient.id)) {
-      continue;
+    if (
+      ++count > 15 ||
+      Date.now() >= expires
+    ) {
+      return socket.disconnect(true);
     }
 
-    const peer = mine ? recipient : sender;
+    next();
+  });
 
-    const chat = {
+
+  function stop() {
+    clearTimeout(idle);
+
+    if (peer) {
+      io.to(room(peer)).emit("typing", {
+        key,
+        from: id,
+        active: false,
+      });
+    }
+
+    peer = null;
+  }
+
+  socket.on("typing", (data) => {
+    const to = data?.to;
+
+    if (
+      typeof to !== "string" ||
+      to === id ||
+      !counts.has(to)
+    ) {
+      return;
+    }
+
+    if (
+      data.active === false &&
+      peer === to
+    ) {
+      return stop();
+    }
+
+    if (data.active !== true) {
+      return;
+    }
+
+    if (peer !== to) {
+      stop();
+    }
+
+    peer = to;
+
+    io.to(room(to)).emit("typing", {
+      key,
+      from: id,
+      active: true,
+    });
+
+    clearTimeout(idle);
+
+    idle = setTimeout(stop, 3200);
+  });
+
+
+  socket.on(
+    "message:send",
+    async (body, ack) => {
+      if (typeof ack !== "function") {
+        return;
+      }
+
+      const check =
+        schema.send.safeParse(body);
+
+      if (!check.success) {
+        return ack({
+          ok: false,
+          error: "Invalid message.",
+        });
+      }
+
+      try {
+        const result = await messages.send(
+          user.id,
+          check.data
+        );
+
+        if (result.created) {
+          exports.publish(
+            user,
+            result.recipient,
+            result.message
+          );
+        }
+
+        ack({
+          ok: true,
+          message: result.message,
+        });
+      } catch (err) {
+        console.error(
+          "Message failed:",
+          err.code || err.name
+        );
+
+        ack({
+          ok: false,
+          error: "Could not save the message.",
+        });
+      }
+    }
+  );
+
+
+  socket.on("disconnect", () => {
+    clearTimeout(expiry);
+
+    stop();
+
+    const count = counts.get(id) - 1;
+
+    if (count) {
+      counts.set(id, count);
+    } else {
+      counts.delete(id);
+    }
+
+    io.emit(
+      "presence",
+      [...counts.keys()]
+    );
+  });
+}
+
+
+exports.publish = (
+  sender,
+  recipient,
+  message
+) => {
+  function push(to, peer, mine) {
+    io.to(room(to.id)).emit("chat", {
       id: peer.id,
+
       name: peer.name,
+
       messages: [
         {
           ...message,
           mine,
         },
       ],
-    };
-
-    ws.send(
-      JSON.stringify({
-        type: "chat",
-        chat,
-      })
-    );
+    });
   }
+
+  push(sender, recipient, true);
+
+  push(recipient, sender, false);
 };
 
-// Refresh contact lists after a new account is created.
+
+
+
 exports.contactsChanged = () => {
-  for (const ws of wss.clients) {
-    if (ws.readyState === WebSocket.OPEN) {
-      ws.send(
-        JSON.stringify({
-          type: "contacts",
-        })
-      );
-    }
-  }
+  io.emit("contacts");
 };
 
-// Disconnect tabs belonging to a logged-out session.
+
+
 exports.closeSession = (session) => {
   if (!session) return;
 
-  for (const ws of wss.clients) {
-    if (ws.session === session) {
-      ws.close(4001, "Session changed");
+  for (
+    const socket of io.sockets.sockets.values()
+  ) {
+    if (socket.session === session) {
+      socket.disconnect(true);
     }
   }
 };
