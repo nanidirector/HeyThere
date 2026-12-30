@@ -1,14 +1,13 @@
-const chatSocket = require("../realtime/chatSocket");
+const chatSocket = require("../socket-io");
+
 const messageService = require("../services/messageService");
 
-// POST /api/messages
 exports.send = async (req, res) => {
   const result = await messageService.send(
     req.user.id,
     req.validated
   );
 
-  // Publish only newly created messages.
   if (result.created) {
     chatSocket.publish(
       req.user,
@@ -22,7 +21,6 @@ exports.send = async (req, res) => {
   });
 };
 
-// GET /api/messages
 exports.inbox = async (req, res) => {
   const chats = await messageService.inbox(
     req.user.id,
