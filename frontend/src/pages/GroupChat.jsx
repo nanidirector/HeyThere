@@ -9,6 +9,8 @@ import {
   ArrowLeft,
   Send,
   Users,
+  Moon,
+  Sun,
 } from "lucide-react";
 
 import { socket } from "../services/socket";
@@ -39,6 +41,9 @@ export default function GroupChat({
   me,
   back,
   dark,
+  toggleTheme,
+  profile,
+  scene,
 }) {
   const session = useSyncExternalStore(
     subscribe,
@@ -46,13 +51,9 @@ export default function GroupChat({
   );
 
   const [groups, setGroups] = useState([]);
-
   const [active, select] = useState(null);
-
   const [busy, setBusy] = useState(false);
-
   const [error, setError] = useState("");
-
   const [version, refresh] = useState(0);
 
   function add(group) {
@@ -71,7 +72,9 @@ export default function GroupChat({
     ask("group:list")
       .then(({ groups }) => {
         if (current) {
-          setGroups(old => merge(old, groups));
+          setGroups(old =>
+            merge(old, groups)
+          );
         }
       })
       .catch(err => {
@@ -99,7 +102,6 @@ export default function GroupChat({
       .trim();
 
     setBusy(true);
-
     setError("");
 
     try {
@@ -133,6 +135,7 @@ export default function GroupChat({
       <aside className="hc-side">
         <div className="hc-side-top">
           <button
+            type="button"
             onClick={back}
             className="hg-link"
           >
@@ -141,13 +144,29 @@ export default function GroupChat({
             Messages
           </button>
 
+          <button
+            type="button"
+            className="hc-theme"
+            title={
+              dark ? "Day mode" : "Night mode"
+            }
+            aria-label={
+              dark ? "Day mode" : "Night mode"
+            }
+            onClick={toggleTheme}
+          >
+            {dark ? (
+              <Sun size={19} />
+            ) : (
+              <Moon size={19} />
+            )}
+          </button>
+
           <span
             className="hc-live"
             data-live={!!session}
           >
-            {session
-              ? "Live"
-              : "Waiting for socket"}
+            {session ? "Live" : "Offline"}
           </span>
         </div>
 
@@ -166,14 +185,19 @@ export default function GroupChat({
             maxLength={60}
           />
 
-          <button disabled={!session || busy}>
+          <button
+            type="submit"
+            disabled={!session || busy}
+          >
             Create
           </button>
         </form>
 
         <form
           className="hc-search"
-          onSubmit={e => submit(e, "invite")}
+          onSubmit={e =>
+            submit(e, "invite")
+          }
         >
           <input
             name="invite"
@@ -182,17 +206,26 @@ export default function GroupChat({
             required
           />
 
-          <button disabled={!session || busy}>
+          <button
+            type="submit"
+            disabled={!session || busy}
+          >
             Join
           </button>
         </form>
 
         {error && (
-          <p role="alert" className="hc-error">
+          <p
+            role="alert"
+            className="hc-error"
+          >
             {error}{" "}
 
             <button
-              onClick={() => refresh(v => v + 1)}
+              type="button"
+              onClick={() =>
+                refresh(v => v + 1)
+              }
             >
               Reload groups
             </button>
@@ -206,7 +239,9 @@ export default function GroupChat({
             .map(g => (
               <button
                 key={g.id}
-                aria-current={active?.id === g.id}
+                aria-current={
+                  active?.id === g.id
+                }
                 onClick={() => select(g)}
               >
                 <span className="hc-avatar">
@@ -225,10 +260,15 @@ export default function GroupChat({
               </button>
             ))}
         </nav>
+
+        <footer>
+          {profile}
+        </footer>
       </aside>
 
       {active ? (
         <Thread
+          scene={scene}
           key={active.id}
           group={active}
           me={me}
@@ -236,13 +276,12 @@ export default function GroupChat({
           back={() => select(null)}
         />
       ) : (
-        <section
-          className="hc-room hg-empty"
-          data-art="true"
-        >
+        <section className="hc-room hg-empty">
+          {scene}
+
           <div className="hc-day">
-            Create a group, join with a code or
-            open a conversation.
+            Create a group, join with a code
+            or open a conversation.
           </div>
         </section>
       )}
@@ -255,25 +294,19 @@ function Thread({
   me,
   session,
   back,
+  scene,
 }) {
   const groupId = group.id;
 
   const [rows, setRows] = useState([]);
-
   const [ready, setReady] = useState(false);
-
   const [draft, setDraft] = useState("");
-
   const [sending, setSending] = useState(false);
-
   const [error, setError] = useState("");
-
   const [version, refresh] = useState(0);
 
   const retry = useRef(null);
-
   const log = useRef(null);
-
   const pinned = useRef(true);
 
   useEffect(() => {
@@ -287,7 +320,9 @@ function Thread({
 
     function receive(message) {
       if (message.groupId === groupId) {
-        setRows(old => merge(old, [message]));
+        setRows(old =>
+          merge(old, [message])
+        );
       }
     }
 
@@ -297,7 +332,9 @@ function Thread({
       .then(({ messages }) => {
         if (!current) return;
 
-        setRows(old => merge(old, messages));
+        setRows(old =>
+          merge(old, messages)
+        );
 
         setReady(true);
       })
@@ -321,7 +358,7 @@ function Thread({
   }, [session, groupId, version]);
 
   useEffect(() => {
-    if (pinned.current) {
+    if (pinned.current && log.current) {
       log.current.scrollTop =
         log.current.scrollHeight;
     }
@@ -342,7 +379,6 @@ function Thread({
     }
 
     setSending(true);
-
     setError("");
 
     try {
@@ -361,7 +397,9 @@ function Thread({
 
       pinned.current = true;
 
-      setRows(old => merge(old, [message]));
+      setRows(old =>
+        merge(old, [message])
+      );
 
       retry.current = null;
 
@@ -374,17 +412,17 @@ function Thread({
   }
 
   return (
-    <section
-      className="hc-room"
-      data-art="true"
-    >
+    <section className="hc-room">
+      {scene}
+
       <header>
         <button
+          type="button"
           className="hc-back"
           onClick={back}
           aria-label="All groups"
         >
-          <ArrowLeft />
+          <ArrowLeft size={21} />
         </button>
 
         <div className="hc-title">
@@ -422,6 +460,7 @@ function Thread({
           className="hc-log"
           ref={log}
           role="log"
+          aria-label="Group messages"
           onScroll={e => {
             const box = e.currentTarget;
 
@@ -458,7 +497,11 @@ function Thread({
 
                   {m.text}
 
-                  <time>
+                  <time
+                    dateTime={new Date(
+                      m.at
+                    ).toISOString()}
+                  >
                     {new Date(
                       m.at
                     ).toLocaleString(
@@ -486,6 +529,7 @@ function Thread({
           {error}{" "}
 
           <button
+            type="button"
             onClick={() =>
               refresh(v => v + 1)
             }
@@ -523,6 +567,7 @@ function Thread({
         />
 
         <button
+          type="submit"
           className="hc-send"
           aria-label="Send to group"
           disabled={
