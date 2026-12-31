@@ -185,5 +185,5 @@ exports.link = async (userId, scope, id) => {
     );
   }
 
-  return storage.sign(row.media.key);
+  return storage.resolve(row.media);
 };

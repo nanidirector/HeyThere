@@ -50,50 +50,91 @@ export function MediaButton({
   }
 
   async function upload() {
-    if (disabled || busy || !pending) return;
+  if (!pending || busy || disabled) return;
 
-    const { file, clientId } = pending;
+  const { file, clientId } = pending;
 
-    setBusy(true);
-    setError("");
-    onError("");
+  const url =
+    "/api/media/" + scope + "/" + target.id;
 
-    try {
-      const res = await fetch(
-        "/api/media/" + scope + "/" + target.id,
-        {
+  const headers = {
+    "Content-Type": "application/octet-stream",
+    "X-Chat-User": String(me.id),
+    "X-Client-Id": clientId,
+    "X-File-Name": encodeURIComponent(file.name),
+  };
+
+  setBusy(true);
+  setError("");
+  onError("");
+
+  try {
+    for (
+      let attempt = 0;
+      attempt < 2;
+      attempt++
+    ) {
+      if (attempt) {
+        await new Promise(resolve =>
+          setTimeout(resolve, 1000)
+        );
+      }
+
+      let res;
+
+      try {
+        res = await fetch(url, {
           method: "POST",
-
           credentials: "same-origin",
-
-          headers: {
-            "Content-Type": "application/octet-stream",
-            "X-Chat-User": String(me.id),
-            "X-Client-Id": clientId,
-            "X-File-Name": encodeURIComponent(file.name),
-          },
-
+          headers,
           body: file,
-        }
-      );
+          signal: AbortSignal.timeout(60000),
+        });
+      } catch {
+        if (!attempt) continue;
 
-      const data = await res.json();
+        throw new Error(
+          "Upload unconfirmed. Press Send again."
+        );
+      }
+
+      if (
+        !attempt &&
+        [502, 503, 504].includes(res.status)
+      ) {
+        continue;
+      }
+
+      const data = await res.json()
+        .catch(() => null);
 
       if (!res.ok) {
         throw new Error(
-          data.message || "Upload failed."
+          data?.message ||
+          "Upload failed. Try again."
+        );
+      }
+
+      if (!data?.message?.id) {
+        if (!attempt) continue;
+
+        throw new Error(
+          "Upload unconfirmed. Press Send again."
         );
       }
 
       setPending(null);
 
       onSent(data.message);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
+
+      return;
     }
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setBusy(false);
   }
+}
 
   return (
     <>

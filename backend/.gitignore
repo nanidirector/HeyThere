@@ -3,7 +3,13 @@ node_modules/
 .env.*
 !.env.example
 dist/
-coverage/
+
+build/
+
+backend/private-uploads/
+backend/uploads/
+
 *.log
+coverage/
 .vscode/
 .DS_Store

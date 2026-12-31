@@ -1,4 +1,8 @@
-const { Model, DataTypes: T } = require("sequelize");
+const {
+  Model,
+  DataTypes: T,
+} = require("sequelize");
+
 const User = require("./User");
 
 class Group extends Model {}
@@ -63,40 +67,51 @@ async function initGroups(sequelize, userType) {
   );
 
   GroupMessage.init(
-  {
-    groupId: foreign(T.INTEGER, Group),
+    {
+      groupId: foreign(T.INTEGER, Group),
 
-    senderId: {
-      ...foreign(userType, User),
-      unique: "group_request",
-    },
+      senderId: {
+        ...foreign(userType, User),
+        unique: "group_request",
+      },
 
-    clientId: {
-      type: T.UUID,
-      allowNull: false,
-      unique: "group_request",
-    },
+      clientId: {
+        type: T.UUID,
+        allowNull: false,
+        unique: "group_request",
+      },
 
-    text: {
-      type: T.TEXT,
-      allowNull: false,
-    },
+      text: {
+        type: T.TEXT,
+        allowNull: false,
+      },
 
-    media: {
-      type: T.JSON,
-      allowNull: true,
-    },
+      media: {
+        type: T.JSON,
+        allowNull: true,
+      },
 
-    createdAt: {
-      type: T.DATE(3),
-      allowNull: false,
+      createdAt: {
+        type: T.DATE(3),
+        allowNull: false,
+      },
     },
-  },
-  {
-    ...options,
-    tableName: "group_messages",
-  }
-);
+    {
+      ...options,
+      tableName: "group_messages",
+    }
+  );
+
+  Member.belongsTo(Group, {
+    as: "group",
+    foreignKey: "groupId",
+  });
+
+  GroupMessage.belongsTo(User, {
+    as: "sender",
+    foreignKey: "senderId",
+  });
+
   await Group.sync();
 
   await Member.sync();

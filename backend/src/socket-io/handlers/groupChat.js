@@ -51,9 +51,16 @@ module.exports = function registerGroupChat(io, socket) {
         });
       } catch (err) {
         if (!(err instanceof AppError)) {
-          console.error(event, err.name);
-        }
-
+  console.error("Group operation failed", {
+    event,
+    name: err.name,
+    code: err.original?.code || err.code,
+    message:
+      process.env.NODE_ENV === "development"
+        ? err.message
+        : undefined,
+  });
+}
         ack({
           ok: false,
           error:

@@ -92,12 +92,46 @@ exports.upload = async (req, res) => {
   });
 };
 
-exports.open = async (req, res) => {
-  const url = await media.link(
+exports.open = async (req, res, next) => {
+  const file = await media.link(
     req.user.id,
     req.params.scope,
     req.params.id
   );
 
-  res.redirect(302, url);
+  if (file.url) {
+    return res.redirect(302, file.url);
+  }
+
+  res.set(
+    "X-Content-Type-Options",
+    "nosniff"
+  );
+
+  if (file.type.startsWith("application/")) {
+    res.attachment(file.name);
+  }
+
+  res.type(file.type);
+
+  res.sendFile(
+    file.path,
+    {
+      cacheControl: false,
+    },
+    err => {
+      if (!err) return;
+
+      if (err.code === "ENOENT") {
+        return next(
+          new AppError(
+            "NOT_FOUND",
+            "Attachment missing."
+          )
+        );
+      }
+
+      next(err);
+    }
+  );
 };
