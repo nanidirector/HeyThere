@@ -1,8 +1,13 @@
-require("dotenv").config({ quiet: true });
+require("dotenv").config({
+  quiet: true,
+});
 
-const { createServer } = require("node:http");
+const {
+  createServer,
+} = require("node:http");
 
 const app = require("./app");
+
 const chatSocket = require("./socket-io");
 
 function createChatServer() {
@@ -21,19 +26,33 @@ async function start() {
 
   const initModels = require("./models/associations");
 
-  const port = Number(process.env.PORT || 3000);
+  const archiveJob = require("./jobs/archiveJob");
+
+  const port = Number(
+    process.env.PORT || 3000
+  );
+
+  const host =
+    process.env.NODE_ENV === "production"
+      ? "0.0.0.0"
+      : "127.0.0.1";
 
   await db.authenticate();
 
   await initModels();
 
+  archiveJob.start();
+
   const { server } = createChatServer();
 
   server.on("error", fail);
 
-  server.listen(port, "127.0.0.1", () => {
+  server.listen(port, host, () => {
     console.log(
-      "HeyThere running at http://127.0.0.1:" + port
+      "HeyThere running at http://" +
+      host +
+      ":" +
+      port
     );
   });
 }
@@ -41,7 +60,9 @@ async function start() {
 function fail(err) {
   console.error(
     "Startup failed:",
-    err.original?.code || err.code || err.message
+    err.original?.code ||
+      err.code ||
+      err.message
   );
 
   process.exit(1);

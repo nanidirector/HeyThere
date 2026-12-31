@@ -1,3 +1,5 @@
+import OlderMessages from "../components/OlderMessages";
+
 import {
   MediaButton,
   MessageContent,
@@ -1181,6 +1183,21 @@ export function ChatWindow({
               className="hc-thread"
               key={active.id}
             >
+              <OlderMessages
+  scope="dm"
+  target={active.id}
+  me={me}
+  rows={active.messages}
+  onLoad={messages => {
+    pinned.current = false;
+
+    addChat({
+      id: active.id,
+      name: active.name,
+      messages,
+    });
+  }}
+/>
               {!active.messages.length && (
                 <div className="hc-day">
                   Say hello to {active.name}

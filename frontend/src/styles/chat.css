@@ -1961,3 +1961,45 @@ body:has(.hc) #root {
     transition: none;
   }
 }
+.hc-room button.hc-older {
+  display: block;
+  width: fit-content;
+  height: auto;
+  margin: 10px auto 18px;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.15px;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.hc-room button.hc-older:hover:enabled {
+  background: var(--active);
+  transform: translateY(-2px);
+}
+
+.hc-room button.hc-older:active:enabled {
+  transform: scale(0.97);
+}
+
+.hc-room button.hc-older:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+@media (max-width: 760px) {
+  .hc-room button.hc-older {
+    padding: 9px 15px;
+    margin: 8px auto 16px;
+    font-size: 12px;
+  }
+}

@@ -99,6 +99,17 @@ async function initGroups(sequelize, userType) {
     {
       ...options,
       tableName: "group_messages",
+      indexes: [
+  {
+    name: "group_archive_age",
+    fields: ["createdAt", "id"],
+  },
+
+  {
+    name: "group_history",
+    fields: ["groupId", "id"],
+  },
+],
     }
   );
 

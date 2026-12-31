@@ -1,3 +1,5 @@
+import OlderMessages from "../components/OlderMessages";
+
 import {
   MediaButton,
   MessageContent,
@@ -477,6 +479,21 @@ function Thread({
           }}
         >
           <div className="hc-thread">
+            {ready && (
+  <OlderMessages
+    scope="group"
+    target={groupId}
+    me={me}
+    rows={rows}
+    onLoad={messages => {
+      pinned.current = false;
+
+      setRows(old =>
+        merge(old, messages)
+      );
+    }}
+  />
+)}
             {ready && !rows.length && (
               <div className="hc-day">
                 Start the conversation

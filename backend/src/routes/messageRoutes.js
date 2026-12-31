@@ -28,6 +28,11 @@ const lookupLimit = rateLimit({
 
 router.use(requireUser);
 
+router.get(
+  "/history/:scope/:target",
+  controller.history
+);
+
 router.post(
   "/lookup",
   lookupLimit,

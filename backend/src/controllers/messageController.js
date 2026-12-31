@@ -44,3 +44,21 @@ exports.lookup = async (req, res) => {
     user,
   });
 };
+
+exports.history = async (req, res) => {
+  const archive = require("../services/archiveService");
+
+  const {
+    scope,
+    target,
+  } = req.params;
+
+  const page = await archive.history(
+    req.user.id,
+    scope,
+    target,
+    req.query.before
+  );
+
+  res.json(page);
+};

@@ -164,6 +164,10 @@ module.exports = async function initModels() {
 await Message.sync();
 
 await require("./groups").initGroups(db, types[key]);
+await require("./ArchivedChat").setup(
+  db,
+  types[key]
+);
   console.log(
     "User and message models ready. User ID type:",
     key

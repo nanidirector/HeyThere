@@ -40,6 +40,12 @@ class Message extends Model {
       {
         sequelize,
         tableName: "messages",
+        indexes: [
+  {
+    name: "dm_archive_age",
+    fields: ["createdAt", "id"],
+  },
+],
         charset: "utf8mb4",
         updatedAt: false,
       }

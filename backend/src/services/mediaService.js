@@ -1,3 +1,5 @@
+const ArchivedChat = require("../models/ArchivedChat");
+
 const { createHash } = require("node:crypto");
 
 const User = require("../models/User");
@@ -156,11 +158,24 @@ exports.send = async (
   return result;
 };
 
-exports.link = async (userId, scope, id) => {
+exports.link = async (
+  userId,
+  scope,
+  id
+) => {
   const Model =
-    scope === "group" ? GroupMessage : Message;
+    scope === "group"
+      ? GroupMessage
+      : Message;
 
-  const row = await Model.findByPk(id);
+  const row =
+    await Model.findByPk(id) ??
+    await ArchivedChat.findOne({
+      where: {
+        scope,
+        id,
+      },
+    });
 
   if (!row?.media?.key) {
     throw new AppError(
