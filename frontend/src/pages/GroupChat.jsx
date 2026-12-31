@@ -1,5 +1,5 @@
 import OlderMessages from "../components/OlderMessages";
-
+import ChatSuggestions from "../components/ChatSuggestions";
 import {
   MediaButton,
   MessageContent,
@@ -305,6 +305,7 @@ function Thread({
 }) {
   const groupId = group.id;
 
+  const input = useRef(null);
   const [rows, setRows] = useState([]);
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState("");
@@ -564,6 +565,23 @@ function Thread({
         </p>
       )}
 
+      <ChatSuggestions
+  key={"group-" + groupId}
+  me={me}
+  scope="group"
+  target={groupId}
+  rows={rows}
+  draft={draft}
+  disabled={
+    !ready ||
+    !session ||
+    sending
+  }
+  onPick={value => {
+    setDraft(value);
+    input.current?.focus();
+  }}
+/>
       <form
         className="hc-compose"
         onSubmit={send}
@@ -582,6 +600,7 @@ function Thread({
   }}
 /> 
         <textarea
+        ref ={input}
           rows={1}
           maxLength={2000}
           placeholder="Message the group…"

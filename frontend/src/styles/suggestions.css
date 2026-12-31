@@ -1,0 +1,136 @@
+.ht-ai {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: min(730px, 80%);
+  margin: 4px auto;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+}
+
+.hc-room .ht-ai button,
+.ht-ai span {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  padding: 8px 13px;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.hc-room .ht-ai button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  font-weight: 500;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.hc-room .ht-ai button svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+}
+
+.hc-room .ht-ai button[aria-pressed="true"],
+.hc-room .ht-ai button:hover:enabled {
+  background: var(--action);
+  color: var(--on);
+}
+
+.hc-room .ht-ai button:hover:enabled {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px #14234220;
+}
+
+.hc-room .ht-ai button:active {
+  transform: scale(0.97);
+}
+
+.hc-room .ht-ai button:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 3px;
+}
+
+.hc-room .ht-ai button:not([aria-pressed]) {
+  animation: ht-ai-reveal 260ms ease both;
+}
+
+.hc-room .ht-ai button:nth-child(3) {
+  animation-delay: 60ms;
+}
+
+.hc-room .ht-ai button:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.ht-ai span[role="status"] {
+  color: var(--soft);
+  font-size: 12px;
+}
+
+.ht-ai-ask {
+  flex-wrap: wrap;
+}
+
+.ht-ai-ask span {
+  flex: 1 1 240px;
+  white-space: normal;
+  justify-content: flex-start;
+}
+
+.hc-room:has(.hc-file-tray, .hc-emojis) .ht-ai {
+  display: none;
+}
+
+@keyframes ht-ai-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@container (max-width: 750px) {
+  .ht-ai {
+    width: 91%;
+    gap: 6px;
+  }
+
+  .hc-room .ht-ai button {
+    max-width: 72cqw;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-room .ht-ai button {
+    animation: none !important;
+    transition: none;
+  }
+}

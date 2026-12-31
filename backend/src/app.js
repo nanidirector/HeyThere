@@ -1,32 +1,73 @@
+const path = require("node:path");
 const express = require("express");
 const cookieParser = require("cookie-parser");
 
-const authRoutes = require("./routes/authRoutes");
-const messageRoutes = require("./routes/messageRoutes");
-const mediaRoutes = require("./routes/mediaRoutes");
-
-const errorMiddleware = require("./middleware/errorMiddleware");
+const errorMiddleware = require(
+  "./middleware/errorMiddleware"
+);
 
 const app = express();
 
 app.disable("x-powered-by");
 
-app.use((req, res, next) => {
+if (process.env.RAILWAY_ENVIRONMENT_ID) {
+  app.set("trust proxy", 1);
+}
+
+app.use("/api", (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
 
-app.use(
-  express.json({
-    limit: "16kb",
-  })
-);
+app.use(express.json({
+  limit: "16kb",
+}));
 
 app.use(cookieParser());
 
-app.use("/api/auth", authRoutes);
-app.use("/api/messages", messageRoutes);
-app.use("/api/media", mediaRoutes);
+app.use(
+  "/api/auth",
+  require("./routes/authRoutes")
+);
+
+app.use(
+  "/api/messages",
+  require("./routes/messageRoutes")
+);
+
+app.use(
+  "/api/media",
+  require("./routes/mediaRoutes")
+);
+
+app.use(
+  "/api/ai",
+  require("./routes/aiRoutes")
+);
+
+app.get("/api/health", (req, res) => {
+  res.json({
+    ok: true,
+  });
+});
+
+if (process.env.NODE_ENV === "production") {
+  const dist = path.resolve(
+    __dirname,
+    "../../frontend/dist"
+  );
+
+  app.use(express.static(dist));
+
+  app.get(
+    ["/", "/login", "/signup", "/chat"],
+    (req, res) => {
+      res.sendFile(
+        path.join(dist, "index.html")
+      );
+    }
+  );
+}
 
 app.use((req, res) => {
   res.status(404).json({

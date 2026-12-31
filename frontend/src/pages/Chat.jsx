@@ -1,4 +1,5 @@
 import OlderMessages from "../components/OlderMessages";
+import ChatSuggestions from "../components/ChatSuggestions";
 
 import {
   MediaButton,
@@ -1304,6 +1305,25 @@ export function ChatWindow({
             {error}
           </p>
         )}
+        <ChatSuggestions
+  key={"dm-" + active.id}
+  me={me}
+  scope="dm"
+  target={active.id}
+  rows={active.messages}
+  draft={draft}
+  disabled={
+    list ||
+    picker ||
+    searching ||
+    sending
+  }
+  onPick={value => {
+    edit(value);
+    input.current?.focus();
+  }}
+/>
+
 
         <form
           className="hc-compose"
