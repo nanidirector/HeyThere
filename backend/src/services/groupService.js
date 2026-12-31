@@ -102,6 +102,7 @@ function bubble(row, senderName) {
     senderId: row.senderId,
     senderName,
     text: row.text,
+    media: row.media ?? null,
     at: row.createdAt.getTime(),
   };
 }
@@ -129,7 +130,8 @@ exports.history = async groupId => {
 
 exports.send = async (
   user,
-  { groupId, clientId, text }
+  { groupId, clientId, text },
+  media = null
 ) => {
   const senderId = user.id;
 
@@ -141,6 +143,7 @@ exports.send = async (
       senderId,
       text,
       clientId,
+      media,
     });
 
     return {
@@ -162,7 +165,8 @@ exports.send = async (
     if (
       !row ||
       row.groupId !== groupId ||
-      row.text !== text
+      row.text !== text ||
+      row.media?.digest !== media?.digest
     ) {
       throw new AppError(
         "CONFLICT",

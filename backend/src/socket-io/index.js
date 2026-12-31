@@ -98,6 +98,11 @@ function publish(sender, recipient, message) {
   );
 }
 
+function publishGroup(message) {
+  io.to("group:" + message.groupId)
+    .emit("group:message", message);
+}
+
 function contactsChanged() {
   io.emit("contacts");
 }
@@ -117,6 +122,7 @@ function closeSession(session) {
 module.exports = {
   attach,
   publish,
+  publishGroup,
   contactsChanged,
   closeSession,
 };

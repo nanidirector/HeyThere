@@ -63,46 +63,40 @@ async function initGroups(sequelize, userType) {
   );
 
   GroupMessage.init(
-    {
-      groupId: foreign(T.INTEGER, Group),
+  {
+    groupId: foreign(T.INTEGER, Group),
 
-      senderId: {
-        ...foreign(userType, User),
-        unique: "group_request",
-      },
-
-      clientId: {
-        type: T.UUID,
-        allowNull: false,
-        unique: "group_request",
-      },
-
-      text: {
-        type: T.TEXT,
-        allowNull: false,
-      },
-
-      createdAt: {
-        type: T.DATE(3),
-        allowNull: false,
-      },
+    senderId: {
+      ...foreign(userType, User),
+      unique: "group_request",
     },
-    {
-      ...options,
-      tableName: "group_messages",
-    }
-  );
 
-  Member.belongsTo(Group, {
-    as: "group",
-    foreignKey: "groupId",
-  });
+    clientId: {
+      type: T.UUID,
+      allowNull: false,
+      unique: "group_request",
+    },
 
-  GroupMessage.belongsTo(User, {
-    as: "sender",
-    foreignKey: "senderId",
-  });
+    text: {
+      type: T.TEXT,
+      allowNull: false,
+    },
 
+    media: {
+      type: T.JSON,
+      allowNull: true,
+    },
+
+    createdAt: {
+      type: T.DATE(3),
+      allowNull: false,
+    },
+  },
+  {
+    ...options,
+    tableName: "group_messages",
+  }
+);
   await Group.sync();
 
   await Member.sync();

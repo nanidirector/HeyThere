@@ -1,7 +1,4 @@
-const {
-  Model,
-  DataTypes,
-} = require("sequelize");
+const { Model, DataTypes } = require("sequelize");
 
 class Message extends Model {
   static setup(sequelize, userIdType) {
@@ -29,20 +26,21 @@ class Message extends Model {
           allowNull: false,
         },
 
+        media: {
+          type: DataTypes.JSON,
+          allowNull: true,
+        },
+
         clientId: {
           type: DataTypes.UUID,
           allowNull: false,
           unique: "sender_request",
         },
       },
-
       {
         sequelize,
-
         tableName: "messages",
-
         charset: "utf8mb4",
-
         updatedAt: false,
       }
     );

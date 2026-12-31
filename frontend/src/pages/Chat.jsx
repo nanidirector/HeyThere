@@ -1,4 +1,9 @@
 import {
+  MediaButton,
+  MessageContent,
+} from "../components/Media";
+
+import {
   Activity,
   Fragment,
   useEffect,
@@ -1209,7 +1214,10 @@ export function ChatWindow({
                       :{" "}
                     </span>
 
-                    {m.text}
+                   <MessageContent
+  message={m}
+  scope="dm"
+/>
 
                     <time
                       dateTime={new Date(
@@ -1319,6 +1327,26 @@ export function ChatWindow({
           >
             <Smile size={24} />
           </button>
+
+          <MediaButton
+  key={active.id}
+  scope="dm"
+  target={active}
+  me={me}
+  disabled={sending || searching}
+  onError={setError}
+  onSent={message => {
+    addChat({
+      id: active.id,
+      name: active.name,
+      messages: [message],
+    });
+
+    bottom();
+  }}
+/>
+
+
 
           <textarea
             ref={input}

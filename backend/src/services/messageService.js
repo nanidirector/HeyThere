@@ -16,6 +16,7 @@ function bubble(row, userId) {
     id: row.id,
     senderId: row.senderId,
     text: row.text,
+    media: row.media ?? null,
     at: row.createdAt.getTime(),
     mine: sameId(row.senderId, userId),
   };
@@ -24,7 +25,8 @@ function bubble(row, userId) {
 // Save a message in the database.
 exports.send = async (
   senderId,
-  { recipientId, text, clientId }
+  { recipientId, text, clientId },
+  media = null
 ) => {
   if (sameId(senderId, recipientId)) {
     throw new AppError(
@@ -51,6 +53,7 @@ exports.send = async (
       recipientId,
       text,
       clientId,
+      media,
     });
 
     return {
@@ -63,7 +66,6 @@ exports.send = async (
       throw err;
     }
 
-    // Handle a repeated request safely.
     const saved = await Message.findOne({
       where: {
         senderId,
@@ -74,7 +76,8 @@ exports.send = async (
     if (
       !saved ||
       !sameId(saved.recipientId, recipientId) ||
-      saved.text !== text
+      saved.text !== text ||
+      saved.media?.digest !== media?.digest
     ) {
       throw new AppError(
         "CONFLICT",

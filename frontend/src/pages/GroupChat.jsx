@@ -1,4 +1,9 @@
 import {
+  MediaButton,
+  MessageContent,
+} from "../components/Media";
+
+import {
   useEffect,
   useRef,
   useState,
@@ -495,7 +500,10 @@ function Thread({
                     </strong>
                   )}
 
-                  {m.text}
+                  <MessageContent
+  message={m}
+  scope="group"
+/>
 
                   <time
                     dateTime={new Date(
@@ -543,6 +551,19 @@ function Thread({
         className="hc-compose"
         onSubmit={send}
       >
+
+       <MediaButton
+  scope="group"
+  target={group}
+  me={me}
+  disabled={!session || !ready || sending}
+  onError={setError}
+  onSent={message => {
+    pinned.current = true;
+
+    setRows(old => merge(old, [message]));
+  }}
+/> 
         <textarea
           rows={1}
           maxLength={2000}
