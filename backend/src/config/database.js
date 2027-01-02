@@ -41,6 +41,9 @@ const sequelize = new Sequelize(
       allowPublicKeyRetrieval: local,
       supportBigNumbers: true,
       bigNumberStrings: true,
+      ssl:local ? undefined:{
+        rejectUnauthorized:true
+      }
     },
   }
 );
